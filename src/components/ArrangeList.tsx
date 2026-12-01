@@ -176,7 +176,7 @@ function ArrangeRow({
         accessibilityLabel={labels.grip}
         accessibilityActions={actions}
         onAccessibilityAction={(ev) => handlers.step(index, ev.nativeEvent.actionName === 'moveUp' ? -1 : 1)}
-        style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center', cursor: 'grab' }}
+        style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}
       >
         <Feather name="menu" size={22} color={held ? c.primary : c.ink} />
       </View>
