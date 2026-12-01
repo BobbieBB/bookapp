@@ -812,3 +812,7 @@ The import (Profile → Import from Goodreads) now works in the Android and iPho
 Production builds now have the EAS Update channel `production` (eas.json). A change only to the app's code (screens, texts, logic; no new native library, no app.json/app.config change) reaches installed apps with `npm run update:prod`: no build, no Play review. The update applies to builds with the same app version (runtime policy `appVersion`, now 0.1.0), and readers get it the next time they open the app (it loads in the background, then applies on the following start). New native libraries or permissions still need a build. Builds made before this change have no channel and only get fixes through a new build.
 
 Drag and drop on the web: the handle has `touch-action: none` (and no text selection), because Safari otherwise scrolled the page under the moving row and then cancelled the drag. A cancelled drag (the system took the touch) now puts the row back instead of saving where it happened to be.
+
+## Goodreads import skips fics (PO bug report, 1 Dec 2026)
+
+Fics shelved on Goodreads came in as books. Goodreads has no "fanfiction" type, so a row counts as a fic when its Publisher is a fanfiction site (Archive of Our Own, AO3, FanFiction.net, Wattpad…) or the reader's own shelves say so (fanfic, fanfiction, fics, ao3…). Those rows are never searched for or added; the result lists them and says to add them under Fanfiction with their AO3 link (with the author checkbox). Fics with neither sign can still slip through; the reader removes them from the library.

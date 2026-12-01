@@ -33,7 +33,7 @@ export default function ImportGoodreads() {
   const stop = useRef(false);
 
   const chosen = books?.filter((b) => shelves.has(b.shelf)) ?? [];
-  const count = (shelf: GoodreadsShelf) => books?.filter((b) => b.shelf === shelf).length ?? 0;
+  const count = (shelf: GoodreadsShelf) => books?.filter((b) => b.shelf === shelf && !b.fanfic).length ?? 0;
 
   async function choose() {
     setError('');
@@ -103,6 +103,15 @@ export default function ImportGoodreads() {
                 <T v="muted">{t('goodreads.addByHand')}</T>
               </View>
             ) : null}
+            {result.fics.length ? (
+              <View style={{ gap: space.xs }}>
+                <T v="label">{t('goodreads.ficsSkipped', { count: result.fics.length })}</T>
+                {result.fics.map((b, i) => (
+                  <T key={`${b.title}-${i}`}>{`• ${b.title} – ${b.author}`}</T>
+                ))}
+                <T v="muted">{t('goodreads.ficsHow')}</T>
+              </View>
+            ) : null}
             <Button title={t('goodreads.toLibrary')} onPress={() => router.navigate('/library')} />
           </Card>
         ) : (
@@ -116,7 +125,7 @@ export default function ImportGoodreads() {
             </Card>
             {books?.length ? (
               <Card>
-                <T v="label">{t('goodreads.found', { count: books.length })}</T>
+                <T v="label">{t('goodreads.found', { count: books.filter((b) => !b.fanfic).length })}</T>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
                   {SHELVES.map((s) => (
                     <Chip key={s} label={t(`goodreads.shelf.${s}`, { count: count(s) })} active={shelves.has(s)} onPress={() => toggle(s)} />
