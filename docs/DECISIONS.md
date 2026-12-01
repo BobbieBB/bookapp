@@ -798,3 +798,7 @@ Readers asked to arrange their books and fics by hand. The library has two order
 - `set_library_order(story_ids[])` saves the whole list top to bottom; security invoker, so RLS limits it to the reader's own entries.
 - Moving a book is not an update: trigger `library_entry_reorder_keep_time` puts back `updated_at` when only `position` changed, so Recent and Home's "Continue reading" are not reshuffled by arranging.
 - Arrows rather than drag and drop: no new dependency, works the same on Android, iOS and the web, and is accessible to screen readers.
+
+## Goodreads import in the apps too (PO, 1 Dec 2026)
+
+The import (Profile → Import from Goodreads) now works in the Android and iPhone apps, not only in the web version: "Choose the file" opens the phone's file picker (`expo-document-picker`, read with `expo-file-system`). The export itself is still made on goodreads.com in a browser (goodreads.com/review/import → Export Library); on a phone, the browser's desktop site may be needed. Needs a new app build (native module).
