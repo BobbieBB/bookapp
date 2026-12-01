@@ -8,7 +8,7 @@ import { supabase } from './supabase';
 import type { LibraryEntry, LibraryStatus } from './types';
 
 const SELECT = `
-  story_id, status, is_favourite, progress_section, progress_page, listened, updated_at,
+  story_id, status, is_favourite, progress_section, progress_page, listened, position, updated_at,
   story:stories!inner (
     id, kind, title, author_name, fandoms, ships, has_chapters, section_label,
     published_sections, total_sections, page_count, status, source_url, cover_url
@@ -47,7 +47,44 @@ export function useMyLibrary(userId: string | undefined, status?: LibraryStatus)
     }, [load]),
   );
 
-  return { entries, loading, error, reload: load };
+  /**
+   * Saves the reader's own order (docs/DECISIONS.md, "Library: manual order"): storyIds from top to bottom.
+   * Shown at once; the server copy follows. On failure the list is reloaded so it shows what was saved.
+   */
+  const saveOrder = useCallback(
+    async (storyIds: string[]) => {
+      const place = new Map(storyIds.map((id, i) => [id, i + 1]));
+      setEntries((now) => now.map((e) => (place.has(e.story_id) ? { ...e, position: place.get(e.story_id) } : e)));
+      const { error } = await supabase.rpc('set_library_order', { p_story_ids: storyIds });
+      if (error) {
+        setError(error.message);
+        load();
+      }
+    },
+    [load],
+  );
+
+  return { entries, loading, error, reload: load, saveOrder };
+}
+
+/**
+ * The reader's own order: never-arranged entries (new ones) first, newest first, then the arranged ones top to
+ * bottom. Expects entries newest first, as useMyLibrary loads them; the sort is stable, so ties keep that order.
+ */
+export function inMyOrder<E extends { position?: number | null }>(entries: E[]): E[] {
+  return [...entries].sort((a, b) => {
+    if (a.position == null || b.position == null) return (a.position == null ? 0 : 1) - (b.position == null ? 0 : 1);
+    return a.position - b.position;
+  });
+}
+
+/** The list with the item at `from` moved one place up (-1) or down (+1); unchanged at either end. */
+export function moved<E>(list: E[], from: number, step: -1 | 1): E[] {
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= list.length) return list;
+  const next = [...list];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
 }
 
 export function sectionTotal(entry: LibraryEntry) {

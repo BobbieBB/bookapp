@@ -44,6 +44,8 @@ export type LibraryEntry = {
   progress_page: number | null;
   /** Listened to as an audiobook or podfic (PO, 28 Nov 2026); absent where a list doesn't load it. */
   listened?: boolean;
+  /** The reader's own place for it in the library (manual order, PO, 1 Dec 2026); null until arranged. */
+  position?: number | null;
   updated_at: string;
   story: Story;
 };

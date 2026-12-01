@@ -109,4 +109,28 @@ describe('Library', () => {
     expect(screen.queryByRole('button', { name: 'На пауза' })).toBeNull(); // no On Hold for fics either (PO, 22 Nov)
     await waitFor(() => expect(screen.getAllByText('Held fic')).not.toHaveLength(0));
   });
+
+  it('arranges books in my own order and saves it', async () => {
+    await renderScreen('en', Library);
+    expect(await screen.findAllByText('Chaptered', {}, { timeout: 8000 })).not.toHaveLength(0);
+    const titles = () => screen.getAllByRole('link').map((l) => l.props.accessibilityLabel);
+    expect(titles().indexOf('Paged')).toBeLessThan(titles().indexOf('Chaptered')); // Recent: Paged changed last
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Arrange' }));
+    expect(screen.getByRole('button', { name: 'My order' })).toBeSelected();
+    expect(screen.getByText('Move them with the arrows. New ones appear at the top.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Move Chaptered up' }));
+    await waitFor(() => expect(titles().indexOf('Chaptered')).toBeLessThan(titles().indexOf('Paged')));
+
+    await waitFor(async () => {
+      const { data: now } = await supabase.from('library_entries').select('position, story:stories(title)');
+      const rows = now as unknown as { position: number | null; story: { title: string } }[];
+      const pos = (title: string) => rows.find((r) => r.story.title === title)?.position;
+      expect(pos('Chaptered')).toBe(1);
+      expect(pos('Paged')).toBe(2);
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('button', { name: 'Move Chaptered up' })).toBeNull();
+  });
 });
+

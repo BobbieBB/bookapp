@@ -26,6 +26,13 @@ export const en = {
   'library.finishedAct': 'Finished act {n}',
   'library.finishedActOf': 'Finished act {n} of {total}',
   'library.coverLabel': '{title} cover',
+  'library.order.recent': 'Recent',
+  'library.order.mine': 'My order',
+  'library.arrange': 'Arrange',
+  'library.arrangeDone': 'Done',
+  'library.arrangeHint': 'Move them with the arrows. New ones appear at the top.',
+  'library.moveUp': 'Move {title} up',
+  'library.moveDown': 'Move {title} down',
 } as const satisfies Messages;
 
 export const bg: Translation<typeof en> = {
@@ -54,4 +61,11 @@ export const bg: Translation<typeof en> = {
   'library.finishedAct': 'Прочетено действие {n}',
   'library.finishedActOf': 'Прочетено действие {n} от {total}',
   'library.coverLabel': 'Корица на {title}',
+  'library.order.recent': 'Последни',
+  'library.order.mine': 'Моят ред',
+  'library.arrange': 'Подреди',
+  'library.arrangeDone': 'Готово',
+  'library.arrangeHint': 'Мести ги със стрелките. Новите се появяват най-отгоре.',
+  'library.moveUp': 'Премести {title} нагоре',
+  'library.moveDown': 'Премести {title} надолу',
 };
