@@ -29,6 +29,8 @@ export const en = {
   'goodreads.setChapters': 'Set the chapter count on a book’s page to open its rooms.',
   'goodreads.notFound': { one: 'We couldn’t find {count} book:', other: 'We couldn’t find {count} books:' },
   'goodreads.addByHand': 'Add them from Add a book: search by title, or add them by hand.',
+  'goodreads.ficsSkipped': { one: 'We left out {count} fic:', other: 'We left out {count} fics:' },
+  'goodreads.ficsHow': 'Fics don’t come in from Goodreads, out of respect for their authors. Add them under Fanfiction with their AO3 link.',
   'goodreads.toLibrary': 'To my library',
 } as const satisfies Messages;
 
@@ -60,5 +62,7 @@ export const bg: Translation<typeof en> = {
   'goodreads.setChapters': 'Задай броя глави на страницата на книгата, за да се отворят стаите ѝ.',
   'goodreads.notFound': { one: 'Не намерихме {count} книга:', other: 'Не намерихме {count} книги:' },
   'goodreads.addByHand': 'Добави ги от „Добави книга“: потърси по заглавие или ги добави на ръка.',
+  'goodreads.ficsSkipped': { one: 'Пропуснахме {count} фикшън:', other: 'Пропуснахме {count} фикшъна:' },
+  'goodreads.ficsHow': 'Фикшъните не се внасят от Goodreads от уважение към авторите им. Добави ги във „Фенфикшън“ с линка им от AO3.',
   'goodreads.toLibrary': 'Към библиотеката',
 };

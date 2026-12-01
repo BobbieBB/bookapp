@@ -3,7 +3,7 @@
 // Library) and Livami reads that file. Nothing else is fetched from Goodreads, and the file itself is not kept:
 // only the resulting library entries and ratings.
 //
-// v1: books only; shelves → statuses (read → Finished, currently-reading → Currently Reading, to-read → Want to
+// v1: books only (fics are recognised and skipped, see looksLikeFanfic); shelves → statuses (read → Finished, currently-reading → Currently Reading, to-read → Want to
 // Read; other shelves ignored); whole-star ratings; no reviews (they would become public here). Each row is
 // matched by ISBN, else by title and author, through our usual book search; rows that don't match are listed at
 // the end so the reader can add them by hand. A book already in the library is skipped, not doubled. Imported
@@ -24,7 +24,22 @@ export type GoodreadsBook = {
   shelf: GoodreadsShelf;
   /** 1–5, or null when not rated (Goodreads writes 0). */
   rating: number | null;
+  /** A fic shelved on Goodreads: never imported (fanfiction authors' wishes, docs/DECISIONS.md). */
+  fanfic?: true;
 };
+
+/**
+ * Whether a Goodreads row is a fic, not a book (PO bug report, 1 Dec 2026: fics were imported as books). Goodreads has
+ * no "fanfiction" type, so we go by what readers and librarians put there: a fanfiction site as the publisher, or
+ * the reader's own shelf for fics.
+ */
+export function looksLikeFanfic(publisher: string, shelves: string): boolean {
+  if (/archive of our own|\bao3\b|fanfiction|fan fiction|fanfic|wattpad|livejournal|tumblr|quotev/i.test(publisher)) return true;
+  return shelves
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .some((s) => /fan-?fic|fan-?fiction|^fics?$|^ao3|-ao3$|^ao3-|fanworks?/.test(s));
+}
 
 export const SHELF_STATUS: Record<GoodreadsShelf, LibraryStatus> = {
   read: 'finished',
@@ -92,6 +107,8 @@ export function parseGoodreadsExport(text: string): GoodreadsBook[] {
   const isbn13 = col('ISBN13');
   const isbn10 = col('ISBN');
   const rating = col('My Rating');
+  const publisher = col('Publisher');
+  const shelves = col('Bookshelves');
   const books: GoodreadsBook[] = [];
   for (const r of rows) {
     const s = r[shelf]?.trim() as GoodreadsShelf;
@@ -106,6 +123,7 @@ export function parseGoodreadsExport(text: string): GoodreadsBook[] {
       isbn: cleanIsbn(r[isbn13]) ?? cleanIsbn(r[isbn10]),
       shelf: s,
       rating: Number.isInteger(stars) && stars >= 1 && stars <= 5 ? stars : null,
+      ...(looksLikeFanfic(r[publisher] ?? '', r[shelves] ?? '') ? { fanfic: true as const } : {}),
     });
   }
   return books;
@@ -129,6 +147,8 @@ export type ImportResult = {
   already: GoodreadsBook[];
   notFound: GoodreadsBook[];
   failed: GoodreadsBook[];
+  /** Fics in the file: skipped, never searched for or added. */
+  fics: GoodreadsBook[];
 };
 
 export type ImportOptions = {
@@ -145,10 +165,15 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** One book after another into the reader's library. */
 export async function importGoodreads(userId: string, books: GoodreadsBook[], options: ImportOptions = {}): Promise<ImportResult> {
   const { onProgress, shouldStop, pauseMs = 400, search = (q: string) => searchBooks(q) } = options;
-  const result: ImportResult = { added: [], already: [], notFound: [], failed: [] };
+  const result: ImportResult = { added: [], already: [], notFound: [], failed: [], fics: [] };
   for (let i = 0; i < books.length; i++) {
     if (shouldStop?.()) break;
     const book = books[i];
+    if (book.fanfic) {
+      result.fics.push(book);
+      onProgress?.(i + 1, books.length);
+      continue;
+    }
     try {
       let match: BookResult | null = null;
       if (book.isbn) match = pickMatch(book, await search(book.isbn), true);
