@@ -1,5 +1,6 @@
 import { importGoodreads, type GoodreadsBook } from '../goodreads';
 import type { BookResult } from '../sources';
+import { addToLibrary, createManualBook } from '../stories';
 import { supabase } from '../supabase';
 
 // Import from Goodreads into a real reader's library on local Supabase. Search is faked (no network), with
@@ -70,4 +71,34 @@ it('stops when asked, keeping what is done', async () => {
     { search: async () => [], pauseMs: 0, shouldStop: () => n++ >= 1 },
   );
   expect(r.notFound).toHaveLength(1);
+});
+
+it('does not double a book added by hand: joins the one on Livami, with its chapters', async () => {
+  // On Livami already, added by hand with its chapter count (series in the title, like Goodreads writes it).
+  const handmade = await createManualBook({ title: `Quiet Harbour ${run}`, author: 'Tess Lorn', chapters: 24, language: 'en' });
+  const mineByHand = await createManualBook({ title: `Glass Orchard ${run}`, author: 'Pia Rook', chapters: 12, language: 'en' });
+  await addToLibrary(mineByHand.id, 'currently_reading');
+
+  const harbour: GoodreadsBook = { title: `Quiet Harbour ${run}`, author: 'Tess Lorn', isbn: null, shelf: 'read', rating: null };
+  const orchard: GoodreadsBook = { title: `Glass Orchard ${run}`, author: 'P. Rook', isbn: null, shelf: 'read', rating: null };
+  const searched: string[] = [];
+  const search = async (q: string) => {
+    searched.push(q);
+    return q.startsWith('Quiet') ? [result(harbour.title, 'Tess Lorn')] : [];
+  };
+
+  const r = await importGoodreads(me, [harbour, orchard], { search, pauseMs: 0 });
+  expect(r.added).toEqual([harbour]);
+  expect(r.already).toEqual([orchard]); // in my library already: not even searched for
+  expect(searched.some((q) => q.startsWith('Glass'))).toBe(false);
+
+  const { data } = await supabase
+    .from('library_entries')
+    .select('story_id, stories(total_sections)')
+    .eq('user_id', me)
+    .eq('story_id', handmade.id)
+    .throwOnError();
+  expect(data).toEqual([{ story_id: handmade.id, stories: { total_sections: 24 } }]);
+  const { count } = await supabase.from('stories').select('id', { count: 'exact', head: true }).ilike('title', `Quiet Harbour ${run}%`);
+  expect(count).toBe(1);
 });

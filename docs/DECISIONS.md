@@ -816,3 +816,7 @@ Drag and drop on the web: the handle has `touch-action: none` (and no text selec
 ## Goodreads import skips fics (PO bug report, 1 Dec 2026)
 
 Fics shelved on Goodreads came in as books. Goodreads has no "fanfiction" type, so a row counts as a fic when its Publisher is a fanfiction site (Archive of Our Own, AO3, FanFiction.net, Wattpad…) or the reader's own shelves say so (fanfic, fanfiction, fics, ao3…). Those rows are never searched for or added; the result lists them and says to add them under Fanfiction with their AO3 link (with the author checkbox). Fics with neither sign can still slip through; the reader removes them from the library.
+
+## Goodreads import doesn't double books (PO bug report, 1 Dec 2026)
+
+Imported books doubled ones already on Livami (added by hand), and the copies had no chapter count. Now, for each row: a book already in the reader's library with the same title and author (series dropped, author by surname) counts as "already there" and isn't even searched for; otherwise, after the search, a book already on Livami with that title and author is used, whatever its source, preferring one with a chapter count, so the reader joins its rooms. Only when there is none is a new book created. A hand-added book under a different title (a translation, a nickname like "ACOTAR") can still double; the reader removes the extra one.
