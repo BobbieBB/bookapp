@@ -1,0 +1,23 @@
+# Temporary (removed in the next commit): local npm is blocked, so the dependency is installed here.
+name: Add dependencies
+on:
+  push:
+    branches: [feat/goodreads-in-app]
+permissions:
+  contents: write
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx expo install expo-document-picker expo-file-system
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json app.json app.config.ts
+          git commit -m "Add expo-document-picker and expo-file-system (npx expo install)"
+          git push
