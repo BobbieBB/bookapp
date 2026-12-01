@@ -3,7 +3,7 @@
 // same on Android, iPhone and the web. Screen readers get "Move up" / "Move down" actions on the handle instead.
 import Feather from '@expo/vector-icons/Feather';
 import { useRef, useState } from 'react';
-import { Animated, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Animated, Platform, View, type GestureResponderEvent, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { T } from '@/components/ui';
 import { useT } from '@/i18n';
@@ -13,6 +13,11 @@ import { space, useTheme } from '@/theme';
 import { StoryCover } from './StoryCover';
 
 const GAP = space.s;
+
+// In a browser a finger on the handle must not scroll the page or select text: without this, Safari scrolls the
+// page under the moving row and then cancels the drag (PO's screen recording, 1 Dec 2026).
+const WEB_GRIP: ViewStyle | null =
+  Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none', WebkitTouchCallout: 'none', cursor: 'pointer' } as unknown as ViewStyle) : null;
 
 /** The held row, where it would land, and its height (the others move aside by that much). */
 type Drag = { from: number; to: number; h: number };
@@ -58,13 +63,19 @@ export function ArrangeList({
       const to = dropIndex(measured(), i, dy);
       setDrag((d) => (d && d.to !== to ? { ...d, to } : d));
     },
+    /** The finger lifted: the row goes where it was dropped. */
     end(i: number) {
-      const dy = lastDy.current;
-      const to = dropIndex(measured(), i, dy);
+      const to = dropIndex(measured(), i, lastDy.current);
       setDrag(null);
       dragY.setValue(0);
       onDragging(false);
       save(i, to);
+    },
+    /** The system took the touch away (a call, a scroll that won): the row goes back, nothing is saved. */
+    cancel() {
+      setDrag(null);
+      dragY.setValue(0);
+      onDragging(false);
     },
     step(i: number, step: -1 | 1) {
       save(i, i + step);
@@ -89,7 +100,8 @@ export function ArrangeList({
             rows.current[e.story_id] = { y, h: height };
           }}
           style={{
-            zIndex: drag?.from === i ? 2 : 0,
+            position: 'relative',
+            zIndex: drag?.from === i ? 10 : 0,
             elevation: drag?.from === i ? 8 : 0,
             transform: [{ translateY: drag?.from === i ? dragY : shift(i) }],
           }}
@@ -117,6 +129,7 @@ type Handlers = {
   start(i: number, pageY: number): void;
   move(i: number, pageY: number): void;
   end(i: number): void;
+  cancel(): void;
   step(i: number, step: -1 | 1): void;
 };
 
@@ -150,7 +163,7 @@ function ArrangeRow({
       style={[
         th.card,
         { flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, paddingLeft: space.m },
-        held ? { opacity: 0.95, transform: [{ scale: 1.02 }] } : null,
+        held ? { transform: [{ scale: 1.03 }] } : null,
       ]}
     >
       <StoryCover story={s} customUrl={coverUrl} width={36} />
@@ -170,13 +183,13 @@ function ArrangeRow({
         onResponderGrant={(e) => handlers.start(index, y(e))}
         onResponderMove={(e) => handlers.move(index, y(e))}
         onResponderRelease={() => handlers.end(index)}
-        onResponderTerminate={() => handlers.end(index)}
+        onResponderTerminate={() => handlers.cancel()}
         accessible
         accessibilityRole="button"
         accessibilityLabel={labels.grip}
         accessibilityActions={actions}
         onAccessibilityAction={(ev) => handlers.step(index, ev.nativeEvent.actionName === 'moveUp' ? -1 : 1)}
-        style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}
+        style={[{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }, WEB_GRIP]}
       >
         <Feather name="menu" size={22} color={held ? c.primary : c.ink} />
       </View>

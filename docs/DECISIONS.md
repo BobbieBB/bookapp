@@ -806,3 +806,9 @@ Readers asked to arrange their books and fics by hand. The library has two order
 ## Goodreads import in the apps too (PO, 1 Dec 2026)
 
 The import (Profile → Import from Goodreads) now works in the Android and iPhone apps, not only in the web version: "Choose the file" opens the phone's file picker (`expo-document-picker`, read with `expo-file-system`). The export itself is still made on goodreads.com in a browser (goodreads.com/review/import → Export Library); on a phone, the browser's desktop site may be needed. Needs a new app build (native module).
+
+## Fixes without a new build (PO, 1 Dec 2026)
+
+Production builds now have the EAS Update channel `production` (eas.json). A change only to the app's code (screens, texts, logic; no new native library, no app.json/app.config change) reaches installed apps with `npm run update:prod`: no build, no Play review. The update applies to builds with the same app version (runtime policy `appVersion`, now 0.1.0), and readers get it the next time they open the app (it loads in the background, then applies on the following start). New native libraries or permissions still need a build. Builds made before this change have no channel and only get fixes through a new build.
+
+Drag and drop on the web: the handle has `touch-action: none` (and no text selection), because Safari otherwise scrolled the page under the moving row and then cancelled the drag. A cancelled drag (the system took the touch) now puts the row back instead of saving where it happened to be.
