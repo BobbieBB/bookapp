@@ -1,8 +1,8 @@
-// Import from Goodreads (src/lib/goodreads.ts). Goodreads exports a library only on a computer, so the import runs
-// in Livami's web version (livami.expo.app) on that computer; the apps say where to do it (PO, 27 Nov 2026).
+// Import from Goodreads (src/lib/goodreads.ts): the reader exports their library on goodreads.com and chooses the
+// file here, in the apps (file picker, PO, 1 Dec 2026) or in the web version.
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, Chip, ErrorText, T } from '@/components/ui';
@@ -15,35 +15,10 @@ import {
   type GoodreadsShelf,
   type ImportResult,
 } from '@/lib/goodreads';
+import { pickTextFile } from '@/lib/pickTextFile';
 import { space, useTheme } from '@/theme';
 
 const SHELVES: GoodreadsShelf[] = ['read', 'currently-reading', 'to-read'];
-const WEB_URL = 'https://livami.expo.app';
-
-type FileInput = {
-  type: string;
-  accept: string;
-  files: ArrayLike<{ text(): Promise<string> }> | null;
-  onchange: (() => void) | null;
-  click(): void;
-};
-
-/** The browser's file picker (web only): the text of the chosen file, or null if none was chosen. */
-function pickTextFile(): Promise<string | null> {
-  const doc = (globalThis as { document?: { createElement(tag: 'input'): FileInput } }).document;
-  if (!doc) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    const input = doc.createElement('input');
-    input.type = 'file';
-    input.accept = '.csv,text/csv';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) resolve(null);
-      else file.text().then(resolve, () => resolve(null));
-    };
-    input.click();
-  });
-}
 
 export default function ImportGoodreads() {
   const { c } = useTheme();
@@ -63,7 +38,13 @@ export default function ImportGoodreads() {
   async function choose() {
     setError('');
     setResult(null);
-    const text = await pickTextFile();
+    let text: string | null;
+    try {
+      text = await pickTextFile();
+    } catch {
+      setError(t('goodreads.cantRead'));
+      return;
+    }
     if (text === null) return;
     try {
       const found = parseGoodreadsExport(text);
@@ -102,12 +83,7 @@ export default function ImportGoodreads() {
         <T v="h1">{t('goodreads.title')}</T>
         <T v="muted">{t('goodreads.intro')}</T>
 
-        {Platform.OS !== 'web' ? (
-          <Card>
-            <T v="label">{t('goodreads.onComputer')}</T>
-            <T>{t('goodreads.onComputerSteps', { url: WEB_URL })}</T>
-          </Card>
-        ) : progress ? (
+        {progress ? (
           <Card>
             <T v="label">{t('goodreads.importing', { done: progress.done, total: progress.total })}</T>
             <T v="muted">{t('goodreads.keepOpen')}</T>
