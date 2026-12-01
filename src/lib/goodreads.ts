@@ -13,7 +13,7 @@ import { guessLanguage, searchBooks, type BookResult } from './sources';
 import { addToLibrary, createBook, findStory } from './stories';
 import { rateBook } from './reviews';
 import { supabase } from './supabase';
-import type { LibraryStatus } from './types';
+import type { LibraryStatus, Story } from './types';
 
 export type GoodreadsShelf = 'read' | 'currently-reading' | 'to-read';
 
@@ -129,17 +129,39 @@ export function parseGoodreadsExport(text: string): GoodreadsBook[] {
   return books;
 }
 
+const surname = (name: string) => normalise(name.split(',')[0]).split(' ').pop() ?? '';
+
+/** Same book: nearly the same title (series dropped) and the same author's surname (or nearly the same name). */
+export function sameBook(a: { title: string; author: string }, b: { title: string; author: string }): boolean {
+  return (
+    likeness(bareTitle(a.title), bareTitle(b.title)) >= 0.85 &&
+    (surname(a.author) === surname(b.author) || likeness(a.author, b.author) >= 0.6)
+  );
+}
+
 /** The search result that is this book: by ISBN the first one; by title, one whose title and author match. */
 export function pickMatch(book: GoodreadsBook, results: BookResult[], byIsbn: boolean): BookResult | null {
   if (byIsbn) return results[0] ?? null;
-  const surname = (name: string) => normalise(name).split(' ').pop() ?? '';
-  return (
-    results.find(
-      (r) =>
-        likeness(bareTitle(r.title), book.title) >= 0.85 &&
-        (surname(r.author.split(',')[0]) === surname(book.author) || likeness(r.author, book.author) >= 0.6),
-    ) ?? null
-  );
+  return results.find((r) => sameBook(r, book)) ?? null;
+}
+
+type Known = Pick<Story, 'id' | 'title' | 'author_name' | 'total_sections'>;
+
+/**
+ * A book already on Livami with this title and author, whatever its source (PO bug report, 1 Dec 2026: imported books
+ * doubled books added by hand, and the copies had no chapter count). One with a chapter count wins, so the reader
+ * joins its rooms.
+ */
+async function bookOnLivami(title: string, author: string): Promise<Known | null> {
+  const { data, error } = await supabase
+    .from('stories')
+    .select('id, title, author_name, total_sections')
+    .eq('kind', 'book')
+    .ilike('title', `${bareTitle(title).replace(/[%_\\]/g, (c) => `\\${c}`)}%`)
+    .limit(20);
+  if (error) throw error;
+  const same = ((data ?? []) as Known[]).filter((k) => sameBook({ title: k.title, author: k.author_name }, { title, author }));
+  return same.find((k) => k.total_sections != null) ?? same[0] ?? null;
 }
 
 export type ImportResult = {
@@ -166,11 +188,31 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function importGoodreads(userId: string, books: GoodreadsBook[], options: ImportOptions = {}): Promise<ImportResult> {
   const { onProgress, shouldStop, pauseMs = 400, search = (q: string) => searchBooks(q) } = options;
   const result: ImportResult = { added: [], already: [], notFound: [], failed: [], fics: [] };
+  // The reader's books, so one they already have (added by hand, or from another edition) isn't added twice.
+  const own = books.some((b) => !b.fanfic)
+    ? (
+        await supabase
+          .from('library_entries')
+          .select('story:stories!inner(title, author_name, kind)')
+          .eq('user_id', userId)
+          .eq('story.kind', 'book')
+          .throwOnError()
+      ).data
+    : [];
+  const mine = ((own ?? []) as unknown as { story: { title: string; author_name: string } }[]).map((r) => ({
+    title: r.story.title,
+    author: r.story.author_name,
+  }));
   for (let i = 0; i < books.length; i++) {
     if (shouldStop?.()) break;
     const book = books[i];
     if (book.fanfic) {
       result.fics.push(book);
+      onProgress?.(i + 1, books.length);
+      continue;
+    }
+    if (mine.some((m) => sameBook(m, book))) {
+      result.already.push(book);
       onProgress?.(i + 1, books.length);
       continue;
     }
@@ -182,20 +224,24 @@ export async function importGoodreads(userId: string, books: GoodreadsBook[], op
         result.notFound.push(book);
       } else {
         const language = guessLanguage(book.title);
-        const story = (await findStory({ book: match, language })) ?? (await createBook(match, { chapters: null }, language));
-        const { data: mine, error } = await supabase
+        const story =
+          (await bookOnLivami(match.title, match.author)) ??
+          (await findStory({ book: match, language })) ??
+          (await createBook(match, { chapters: null }, language));
+        const { data: have, error } = await supabase
           .from('library_entries')
           .select('story_id')
           .eq('story_id', story.id)
           .eq('user_id', userId)
           .maybeSingle();
         if (error) throw error;
-        if (mine) {
+        if (have) {
           result.already.push(book);
         } else {
           await addToLibrary(story.id, SHELF_STATUS[book.shelf]);
           if (book.rating) await rateBook(story.id, book.rating);
           result.added.push(book);
+          mine.push({ title: story.title, author: story.author_name });
         }
       }
     } catch {
