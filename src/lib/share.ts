@@ -1,9 +1,10 @@
 // "Share" a book or fic with a friend (PO, 16 Nov 2026; Trello "Сподели книга/фикшън с приятел").
 // One story, never the library, and never how far you've read: the message has the title and a link to
 // livami.app/s/<id>, which opens the story in Livami when it is installed.
-import { Share } from 'react-native';
+import { Platform, Share } from 'react-native';
 
 import type { Translate } from './library';
+import { STATUS_KEY, type LibraryStatus, type StoryKind } from './types';
 
 export const SHARE_BASE = 'https://livami.app/s/';
 
@@ -24,7 +25,58 @@ export function shareMessage(story: { id: string; title: string }, t: Translate)
   return t('story.shareMessage', { title: story.title, url: shareUrl(story.id) });
 }
 
-/** Opens the phone's share sheet. A dismissed sheet is not an error. */
-export async function shareStory(story: { id: string; title: string }, t: Translate) {
-  await Share.share({ message: shareMessage(story, t) });
+/**
+ * Opens the phone's share sheet. A dismissed sheet is not an error. On a computer's browser, which often has no
+ * share sheet, the text is copied instead: 'copied' tells the screen to say so.
+ */
+export async function shareText(message: string): Promise<'shared' | 'copied'> {
+  if (Platform.OS === 'web') {
+    const nav = globalThis.navigator as Navigator | undefined;
+    if (nav?.share) {
+      try {
+        await nav.share({ text: message });
+      } catch (e) {
+        if ((e as Error)?.name !== 'AbortError') throw e; // closing the sheet is fine
+      }
+      return 'shared';
+    }
+    await nav!.clipboard.writeText(message);
+    return 'copied';
+  }
+  await Share.share({ message });
+  return 'shared';
+}
+
+export function shareStory(story: { id: string; title: string }, t: Translate) {
+  return shareText(shareMessage(story, t));
+}
+
+/** The longest list put in one message: beyond this, messengers start to cut it. */
+export const LIST_SHARE_MAX = 100;
+
+type ListStory = { id: string; kind: StoryKind; title: string; author_name: string; source_url: string | null };
+
+/**
+ * A list from the library as plain text (PO, 27 Nov 2026): what the reader sees, in that order. Each story has its
+ * Livami link, so a friend with Livami can add it; a fic also has its AO3 link. Never progress or ratings
+ * (spoilers, and private): only the list's name says which shelf it is.
+ */
+export function listMessage(
+  stories: ListStory[],
+  { kind, filter }: { kind: StoryKind; filter: LibraryStatus | 'all' },
+  t: Translate,
+): string {
+  const head = t(kind === 'book' ? 'library.shareHeadBooks' : 'library.shareHeadFics');
+  const lines = [filter === 'all' ? `${head}:` : `${head} (${t(STATUS_KEY[filter])}):`, ''];
+  for (const s of stories.slice(0, LIST_SHARE_MAX)) {
+    lines.push(`• ${s.title} — ${s.author_name}`);
+    if (s.kind === 'fanfic' && s.source_url && /^https:\/\/(www\.)?archiveofourown\.org\//i.test(s.source_url)) {
+      lines.push(`  AO3: ${s.source_url}`);
+    }
+    lines.push(`  Livami: ${shareUrl(s.id)}`);
+  }
+  if (stories.length > LIST_SHARE_MAX) {
+    lines.push('', t('library.shareMore', { n: stories.length - LIST_SHARE_MAX }));
+  }
+  return lines.join('\n');
 }

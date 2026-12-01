@@ -11,6 +11,7 @@ import { useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { inMyOrder, moved, useMyLibrary } from '@/lib/library';
 import { useLibraryOrder } from '@/lib/libraryOrder';
+import { listMessage, shareText } from '@/lib/share';
 import { STATUS_KEY, type LibraryStatus, type StoryKind } from '@/lib/types';
 import { space, useTheme } from '@/theme';
 
@@ -26,6 +27,7 @@ export default function Library() {
   const coverUrls = useMyCoverUrls(entries);
   const [order, setOrder] = useLibraryOrder();
   const [arranging, setArranging] = useState(false);
+  const [shareNote, setShareNote] = useState('');
 
   // Books and fanfiction are always shown in separate sections (fandom etiquette).
   const ofKind = entries.filter((e) => e.story.kind === kind);
@@ -38,6 +40,16 @@ export default function Library() {
     setOrder('mine');
     setFilter('all');
     setArranging(true);
+  }
+
+  async function shareList() {
+    setShareNote('');
+    try {
+      const how = await shareText(listMessage(shown.map((e) => e.story), { kind, filter }, t));
+      if (how === 'copied') setShareNote(t('library.shareCopied'));
+    } catch {
+      setShareNote(t('library.shareFailed'));
+    }
   }
 
   function move(index: number, step: -1 | 1) {
@@ -139,6 +151,8 @@ export default function Library() {
             <T v="muted">{t('library.emptyHint')}</T>
           </Card>
         )}
+        {!loading && shown.length > 0 && !arranging ? <Button variant="link" title={t('library.shareList')} onPress={shareList} /> : null}
+        {shareNote ? <T v="muted">{shareNote}</T> : null}
         <ErrorText>{error}</ErrorText>
       </ScrollView>
     </SafeAreaView>
