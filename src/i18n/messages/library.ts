@@ -33,6 +33,12 @@ export const en = {
   'library.arrangeHint': 'Move them with the arrows. New ones appear at the top.',
   'library.moveUp': 'Move {title} up',
   'library.moveDown': 'Move {title} down',
+  'library.shareList': 'Share this list',
+  'library.shareHeadBooks': 'Books from my library on Livami',
+  'library.shareHeadFics': 'Fics from my library on Livami',
+  'library.shareMore': '…and {n} more',
+  'library.shareCopied': 'Copied. Paste it wherever you like.',
+  'library.shareFailed': 'Couldn’t open sharing. Try again.',
 } as const satisfies Messages;
 
 export const bg: Translation<typeof en> = {
@@ -68,4 +74,10 @@ export const bg: Translation<typeof en> = {
   'library.arrangeHint': 'Мести ги със стрелките. Новите се появяват най-отгоре.',
   'library.moveUp': 'Премести {title} нагоре',
   'library.moveDown': 'Премести {title} надолу',
+  'library.shareList': 'Сподели списъка',
+  'library.shareHeadBooks': 'Книги от моята библиотека в Livami',
+  'library.shareHeadFics': 'Фикшъни от моята библиотека в Livami',
+  'library.shareMore': '…и още {n}',
+  'library.shareCopied': 'Копирано. Постави го където искаш.',
+  'library.shareFailed': 'Не успяхме да отворим споделянето. Опитай пак.',
 };

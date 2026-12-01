@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import { Share } from 'react-native';
 
 import Home from '../../../app/(tabs)/index';
 import Library from '../../../app/(tabs)/library';
@@ -131,6 +132,22 @@ describe('Library', () => {
     });
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('button', { name: 'Move Chaptered up' })).toBeNull();
+  });
+
+  it('shares the list it shows, as text', async () => {
+    const spy = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+    try {
+      await renderScreen('en', Library);
+      expect(await screen.findAllByText('Chaptered', {}, { timeout: 8000 })).not.toHaveLength(0);
+      await fireEvent.press(screen.getByRole('button', { name: 'Share this list' }));
+      const message: string = spy.mock.calls[0][0].message!;
+      expect(message).toMatch(/^Books from my library on Livami:/);
+      expect(message).toContain('• Chaptered — An Author');
+      expect(message).not.toContain('Held fic'); // books and fics are separate lists
+      expect(message).not.toMatch(/chapter \d|\d+ of \d+/i); // never how far you've read
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

@@ -798,3 +798,7 @@ Readers asked to arrange their books and fics by hand. The library has two order
 - `set_library_order(story_ids[])` saves the whole list top to bottom; security invoker, so RLS limits it to the reader's own entries.
 - Moving a book is not an update: trigger `library_entry_reorder_keep_time` puts back `updated_at` when only `position` changed, so Recent and Home's "Continue reading" are not reshuffled by arranging.
 - Arrows rather than drag and drop: no new dependency, works the same on Android, iOS and the web, and is accessible to screen readers.
+
+## Share a list from the library (PO, 27 Nov 2026)
+
+"Share this list" under the library shares what the screen shows (books or fics, the current status filter, the current order) as plain text through the phone's share sheet. Each line has the title, the author and the Livami link (livami.app/s/<id>), so a friend with Livami opens it and adds it; a fic also has its AO3 link. Never progress, ratings or reviews. At most 100 per message. On a computer's browser without a share sheet the text is copied instead.
