@@ -792,12 +792,12 @@ Decisions from the PO's first test on her own phone. Each ships in its own pull 
 
 ## Library: manual order (PO, 1 Dec 2026)
 
-Readers asked to arrange their books and fics by hand. The library has two orders, chosen with chips under the status filters and remembered on the device: **Recent** (last changed first, as before) and **My order**. "Arrange" turns on ↑/↓ buttons (44pt) beside each row; it switches to My order and the All filter, since moving within a status filter would leave the hidden ones' places unclear. Books and fics are arranged separately.
+Readers asked to arrange their books and fics by hand. The library has two orders, chosen with chips under the status filters and remembered on the device: **Recent** (last changed first, as before) and **My order**. "Arrange" turns on drag and drop (below); it switches to My order and the All filter, since moving within a status filter would leave the hidden ones' places unclear. Books and fics are arranged separately.
 
 - `library_entries.position` (null = never arranged). New books have no position, so they show **on top** in My order, newest first, until moved.
 - `set_library_order(story_ids[])` saves the whole list top to bottom; security invoker, so RLS limits it to the reader's own entries.
 - Moving a book is not an update: trigger `library_entry_reorder_keep_time` puts back `updated_at` when only `position` changed, so Recent and Home's "Continue reading" are not reshuffled by arranging.
-- Arrows rather than drag and drop: no new dependency, works the same on Android, iOS and the web, and is accessible to screen readers.
+- Drag and drop (PO, 1 Dec 2026, replacing the first version's ↑/↓ buttons): while arranging, rows are compact and each has a handle ≡; hold it and drag the row, the others move aside, and the page doesn't scroll meanwhile (`src/components/ArrangeList.tsx`). Built on React Native's PanResponder and Animated, so no new dependency and the same on Android, iPhone and the web. Screen readers get "Move up" / "Move down" actions on the handle. No auto-scroll at the screen edge yet: compact rows keep about ten on screen.
 
 ## Share a list from the library (PO, 27 Nov 2026)
 
