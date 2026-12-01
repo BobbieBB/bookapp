@@ -1,15 +1,15 @@
-import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AddButton } from '@/components/AddButton';
+import { ArrangeList } from '@/components/ArrangeList';
 import { useMyCoverUrls } from '@/components/CustomCover';
 import { StoryRow } from '@/components/StoryRow';
 import { Button, Card, Chip, ErrorText, T } from '@/components/ui';
 import { useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
-import { inMyOrder, moved, useMyLibrary } from '@/lib/library';
+import { inMyOrder, useMyLibrary } from '@/lib/library';
 import { useLibraryOrder } from '@/lib/libraryOrder';
 import { listMessage, shareText } from '@/lib/share';
 import { STATUS_KEY, type LibraryStatus, type StoryKind } from '@/lib/types';
@@ -28,6 +28,7 @@ export default function Library() {
   const [order, setOrder] = useLibraryOrder();
   const [arranging, setArranging] = useState(false);
   const [shareNote, setShareNote] = useState('');
+  const [dragging, setDragging] = useState(false);
 
   // Books and fanfiction are always shown in separate sections (fandom etiquette).
   const ofKind = entries.filter((e) => e.story.kind === kind);
@@ -52,10 +53,6 @@ export default function Library() {
     }
   }
 
-  function move(index: number, step: -1 | 1) {
-    const next = moved(mine, index, step);
-    if (next !== mine) saveOrder(next.map((e) => e.story_id));
-  }
   const filters = FILTERS; // No On Hold (PO, 22 Nov 2026)
 
   function switchKind(next: StoryKind) {
@@ -66,7 +63,7 @@ export default function Library() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.ground }}>
-      <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.l }}>
+      <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: space.xl, gap: space.l }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.m }}>
           {/* The title wraps ("Моята библиотека"); the + button keeps its place on screen. */}
           <View style={{ flex: 1 }}>
@@ -124,27 +121,10 @@ export default function Library() {
 
         {loading ? (
           <ActivityIndicator color={c.signal} />
+        ) : arranging && shown.length ? (
+          <ArrangeList entries={shown} coverUrls={coverUrls} onReorder={saveOrder} onDragging={setDragging} />
         ) : shown.length ? (
-          shown.map((e, i) =>
-            arranging ? (
-              <View key={e.story_id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-                <View style={{ flex: 1 }}>
-                  <StoryRow entry={e} showStatus coverUrl={coverUrls[e.story_id]} />
-                </View>
-                <View style={{ gap: space.xs }}>
-                  <MoveButton icon="arrow-up" label={t('library.moveUp', { title: e.story.title })} disabled={i === 0} onPress={() => move(i, -1)} />
-                  <MoveButton
-                    icon="arrow-down"
-                    label={t('library.moveDown', { title: e.story.title })}
-                    disabled={i === shown.length - 1}
-                    onPress={() => move(i, 1)}
-                  />
-                </View>
-              </View>
-            ) : (
-              <StoryRow key={e.story_id} entry={e} showStatus={filter === 'all'} coverUrl={coverUrls[e.story_id]} />
-            ),
-          )
+          shown.map((e) => <StoryRow key={e.story_id} entry={e} showStatus={filter === 'all'} coverUrl={coverUrls[e.story_id]} />)
         ) : (
           <Card>
             <T v="h2">{kind === 'book' ? t('library.emptyBooks') : t('library.emptyFics')}</T>
@@ -156,31 +136,5 @@ export default function Library() {
         <ErrorText>{error}</ErrorText>
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-/** One of the ↑ / ↓ buttons beside a book while arranging: 44pt, so it is easy to hit. */
-function MoveButton({ icon, label, disabled, onPress }: { icon: 'arrow-up' | 'arrow-down'; label: string; disabled: boolean; onPress: () => void }) {
-  const { c } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      hitSlop={4}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: c.surface,
-        opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
-      })}
-    >
-      <Feather name={icon} size={20} color={c.ink} />
-    </Pressable>
   );
 }

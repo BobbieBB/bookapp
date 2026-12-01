@@ -119,10 +119,9 @@ describe('Library', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Arrange' }));
     expect(screen.getByRole('button', { name: 'My order' })).toBeSelected();
-    expect(screen.getByText('Move them with the arrows. New ones appear at the top.')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Move Chaptered up' }));
-    await waitFor(() => expect(titles().indexOf('Chaptered')).toBeLessThan(titles().indexOf('Paged')));
-
+    expect(screen.getByText('Hold ≡ and drag to the right place. New ones appear at the top.')).toBeOnTheScreen();
+    // Screen readers move a book with the handle's actions; a finger drags the same handle.
+    await fireEvent(screen.getByLabelText('Drag Chaptered'), 'accessibilityAction', { nativeEvent: { actionName: 'moveUp' } });
     await waitFor(async () => {
       const { data: now } = await supabase.from('library_entries').select('position, story:stories(title)');
       const rows = now as unknown as { position: number | null; story: { title: string } }[];
@@ -131,7 +130,8 @@ describe('Library', () => {
       expect(pos('Paged')).toBe(2);
     });
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-    expect(screen.queryByRole('button', { name: 'Move Chaptered up' })).toBeNull();
+    expect(screen.queryByLabelText('Drag Chaptered')).toBeNull();
+    expect(titles().indexOf('Chaptered')).toBeLessThan(titles().indexOf('Paged'));
   });
 
   it('shares the list it shows, as text', async () => {

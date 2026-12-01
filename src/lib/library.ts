@@ -78,13 +78,28 @@ export function inMyOrder<E extends { position?: number | null }>(entries: E[]):
   });
 }
 
+/** The list with the item at `from` taken out and put back at `to`; the same list if nothing moves. */
+export function movedTo<E>(list: E[], from: number, to: number): E[] {
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
+
 /** The list with the item at `from` moved one place up (-1) or down (+1); unchanged at either end. */
 export function moved<E>(list: E[], from: number, step: -1 | 1): E[] {
-  const to = from + step;
-  if (from < 0 || to < 0 || to >= list.length) return list;
-  const next = [...list];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
+  return movedTo(list, from, from + step);
+}
+
+/**
+ * Where a dragged row lands (drag and drop, PO, 1 Dec 2026): its place among the others, counted by how many of
+ * their middles its own middle has passed. rows are the rows' tops and heights, top to bottom; dy is how far the
+ * finger has moved it.
+ */
+export function dropIndex(rows: { y: number; h: number }[], from: number, dy: number): number {
+  const centre = rows[from].y + rows[from].h / 2 + dy;
+  return rows.filter((r, i) => i !== from && r.y + r.h / 2 < centre).length;
 }
 
 export function sectionTotal(entry: LibraryEntry) {
