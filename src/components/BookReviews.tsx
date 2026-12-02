@@ -26,6 +26,8 @@ export function BookReviews({ storyId, version }: { storyId: string; version: nu
         <T v="label">{t('finishing.ratings', { average: shownStats.average.toFixed(1), count: shownStats.count })}</T>
       ) : null}
       <T v="overline">{t('finishing.reviews')}</T>
+      {/* A tester tried to answer a review (PO, 2 Dec 2026): say where the conversation is. */}
+      <T v="muted">{t('finishing.reviewsAreNotChats')}</T>
       {stats.error || reviews.error ? <ErrorText>{t('finishing.reviewsFailed')}</ErrorText> : null}
       {shownReviews ? (
         shownReviews.map((r) => <ReviewCard key={r.id} review={r} mine={r.author?.id === userId} />)

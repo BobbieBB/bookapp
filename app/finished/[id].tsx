@@ -309,6 +309,7 @@ function BookRating({
         <>
           <Field
             label={t('finishing.reviewLabel')}
+            placeholder={t('finishing.reviewPlaceholder')}
             value={body}
             onChangeText={(v) => {
               setStatus('idle');

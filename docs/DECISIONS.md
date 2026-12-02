@@ -828,3 +828,7 @@ Under the title and chapter count, before "Wrong chapter count?": "3 other reade
 ## Answering a reply (PO, 2 Dec 2026)
 
 Replies had no "Reply", so readers answered them with a new comment and the conversation split. Now every comment has "Reply". Threads stay one level deep: answering a reply adds to the same thread and starts the text with "@name", so that reader gets a mention notification (and the thread's starter a reply notification, as before). No database change.
+
+## Reviews say where the conversation is (tester via the PO, 2 Dec 2026)
+
+A tester tried to answer someone's review. Reviews stay one-way; instead the review field's placeholder says "To talk with other readers, go to The Epilogue", and under REVIEWS on a book's page a line says reviews can't be answered and points to The Epilogue once you've finished the book.
