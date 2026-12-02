@@ -300,7 +300,10 @@ function Discussion({
     }
   };
 
-  const card = (comment: Thread['comment'], top: boolean) => {
+  // rootId: the thread a reply is in. Threads stay one level deep: answering a reply adds to its thread and starts
+  // with "@name", so that reader is notified too (PO, 2 Dec 2026: replies had no Reply, so readers answered with
+  // a new comment).
+  const card = (comment: Thread['comment'], top: boolean, rootId?: string) => {
     // Null once the author deleted their account: nobody to block, but the comment can be reported.
     const author = comment.author;
     return (
@@ -308,7 +311,13 @@ function Discussion({
         key={comment.id}
         comment={comment}
         mine={author !== null && author.id === userId}
-        onReply={top ? () => setReplyTo({ id: comment.id, username: author?.username ?? t('account.deletedReader') }) : undefined}
+        onReply={() => {
+          setReplyTo({ id: top ? comment.id : rootId!, username: author?.username ?? t('account.deletedReader') });
+          if (!top && author && author.id !== userId) {
+            const tag = `@${author.username}`;
+            setDraft((d) => (d.includes(tag) ? d : `${tag} ${d}`));
+          }
+        }}
         onDelete={() => void act(() => deleteComment(comment.id))}
         onReact={(emoji: Emoji, mine: boolean) => {
           if (suspended && !mine) {
@@ -360,7 +369,7 @@ function Discussion({
                   </Text>
                 </Pressable>
               ) : null}
-              {shown.map((reply) => card(reply, false))}
+              {shown.map((reply) => card(reply, false, thread.comment.id))}
             </View>
           </View>
         );

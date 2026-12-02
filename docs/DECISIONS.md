@@ -824,3 +824,7 @@ Imported books doubled ones already on Livami (added by hand), and the copies ha
 ## Story page: other readers (tester request via the PO, 2 Dec 2026)
 
 Under the title and chapter count, before "Wrong chapter count?": "3 other readers are reading it now", else "2 other readers have it in their library", else (to someone who has it) "Only you so far. Share it with a friend!". So a reader knows whether they're alone and whether a discussion can start. RPC `story_readers(story_id)` (security definer): counts only, never who, the caller not counted, nothing for a hidden story. The same kind of numbers Discover already shows. If the count can't load, the page opens without it.
+
+## Answering a reply (PO, 2 Dec 2026)
+
+Replies had no "Reply", so readers answered them with a new comment and the conversation split. Now every comment has "Reply". Threads stay one level deep: answering a reply adds to the same thread and starts the text with "@name", so that reader gets a mention notification (and the thread's starter a reply notification, as before). No database change.

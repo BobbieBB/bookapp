@@ -97,6 +97,23 @@ describe('a chapter you finished', () => {
     await waitFor(() => expect(within(screen.getByTestId(`thread-${topId}`)).getByText('A reply from me')).toBeOnTheScreen(), { timeout: 8000 });
   });
 
+  // PO, 2 Dec 2026: a reply had no Reply, so readers answered it with a new comment.
+  it('you can answer a reply: it goes into the same thread and names whom you answer', async () => {
+    await open('en', '2');
+    await screen.findByText('reply 3', {}, { timeout: 8000 });
+    const topId = await firstCommentId('That ending of chapter 2!');
+    const thread = screen.getByTestId(`thread-${topId}`);
+    const reply3 = await firstCommentId('reply 3');
+    await fireEvent.press(within(within(thread).getByTestId(`comment-${reply3}`)).getByText('Reply')); // by the writer
+    const composer = screen.getByLabelText('Write a comment…');
+    expect(composer.props.value).toBe(`@${writer.username} `);
+    await fireEvent.changeText(composer, `@${writer.username} Same here`);
+    await fireEvent.press(screen.getByText('Post'));
+    await waitFor(() => expect(within(screen.getByTestId(`thread-${topId}`)).getByText(`@${writer.username} Same here`)).toBeOnTheScreen(), {
+      timeout: 8000,
+    });
+  });
+
   it('you can react to a comment', async () => {
     await open('en', '2');
     const id = await firstCommentId('That ending of chapter 2!');
