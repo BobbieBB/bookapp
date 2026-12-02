@@ -62,6 +62,7 @@ it('finishing chapters unlocks their discussions, and a caught-up reader reports
   expect(await canAccess(ficId, 2)).toBe(true);
 
   const page = await loadStoryPage(ficId, alice.id);
+  expect(page.others).toEqual({ reading: 0, readers: 0 }); // only Alice has it: she isn't counted
   const next = nextChapter(page.story, page.entry!.progress_section);
   expect(next).toEqual({ chapter: 3, newlyPublished: true });
   await finishChapter(ficId, alice.id, next!);
