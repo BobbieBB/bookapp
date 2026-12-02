@@ -99,9 +99,15 @@ export class StoryUnavailable extends Error {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The story and the signed-in reader's library entry for it (null if it isn't in their library). */
-export async function loadStoryPage(storyId: string, userId: string): Promise<{ story: StoryDetails; entry: MyEntry | null }> {
+/** Other readers of a story (the caller not counted): reading it now, and in all. */
+export type StoryReaders = { reading: number; readers: number };
+
+export async function loadStoryPage(
+  storyId: string,
+  userId: string,
+): Promise<{ story: StoryDetails; entry: MyEntry | null; others: StoryReaders | null }> {
   if (!UUID.test(storyId)) throw new StoryUnavailable();
-  const [story, entry] = await Promise.all([
+  const [story, entry, others] = await Promise.all([
     supabase.from('stories').select(DETAILS).eq('id', storyId).maybeSingle(),
     supabase
       .from('library_entries')
@@ -109,12 +115,19 @@ export async function loadStoryPage(storyId: string, userId: string): Promise<{ 
       .eq('story_id', storyId)
       .eq('user_id', userId)
       .maybeSingle(),
+    supabase.rpc('story_readers', { p_story_id: storyId }).maybeSingle(),
   ]);
   if (story.error) throw story.error;
   if (entry.error) throw entry.error;
   // The read policy leaves out hidden stories (except for their creator and admins): no row, not an error.
   if (!story.data) throw new StoryUnavailable();
-  return { story: story.data as unknown as StoryDetails, entry: entry.data as MyEntry | null };
+  // The count is a nicety: if it can't load, the page still opens, without it.
+  const counts = others.error ? null : (others.data as { reading: number | string; readers: number | string } | null);
+  return {
+    story: story.data as unknown as StoryDetails,
+    entry: entry.data as MyEntry | null,
+    others: counts ? { reading: Number(counts.reading), readers: Number(counts.readers) } : null,
+  };
 }
 
 async function updateEntry(storyId: string, userId: string, fields: Partial<MyEntry>) {

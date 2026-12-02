@@ -820,3 +820,7 @@ Fics shelved on Goodreads came in as books. Goodreads has no "fanfiction" type, 
 ## Goodreads import doesn't double books (PO bug report, 1 Dec 2026)
 
 Imported books doubled ones already on Livami (added by hand), and the copies had no chapter count. Now, for each row: a book already in the reader's library with the same title and author (series dropped, author by surname) counts as "already there" and isn't even searched for; otherwise, after the search, a book already on Livami with that title and author is used, whatever its source, preferring one with a chapter count, so the reader joins its rooms. Only when there is none is a new book created. A hand-added book under a different title (a translation, a nickname like "ACOTAR") can still double; the reader removes the extra one.
+
+## Story page: other readers (tester request via the PO, 2 Dec 2026)
+
+Under the title and chapter count, before "Wrong chapter count?": "3 other readers are reading it now", else "2 other readers have it in their library", else (to someone who has it) "Only you so far. Share it with a friend!". So a reader knows whether they're alone and whether a discussion can start. RPC `story_readers(story_id)` (security definer): counts only, never who, the caller not counted, nothing for a hidden story. The same kind of numbers Discover already shows. If the count can't load, the page opens without it.

@@ -42,6 +42,7 @@ import {
   finishStory,
   finishedFields,
   type MyEntry,
+  type StoryReaders,
   type StoryDetails,
 } from '@/lib/story';
 import { type LibraryEntry, type LibraryStatus } from '@/lib/types';
@@ -75,7 +76,7 @@ export default function StoryScreen() {
     <ScrollView style={{ backgroundColor: c.ground }} contentContainerStyle={{ padding: space.xl, gap: space.l }}>
       {shown && userId ? (
         <>
-          <StoryBody story={shown.story} entry={shown.entry} userId={userId} onChanged={reload} />
+          <StoryBody story={shown.story} entry={shown.entry} others={shown.others} userId={userId} onChanged={reload} />
           <StoryRooms storyId={shown.story.id} version={version} label={sectionLabel(shown.story)} />
           {shown.story.kind === 'book' ? <BookReviews storyId={shown.story.id} version={version} /> : null}
         </>
@@ -214,10 +215,12 @@ function WrongChapterCountForm({ wrong }: { wrong: WrongChapterCount }) {
 function StoryBody({
   story,
   entry: loaded,
+  others,
   userId,
   onChanged,
 }: {
   story: StoryDetails;
+  others: StoryReaders | null;
   entry: MyEntry | null;
   userId: string;
   onChanged: () => void;
@@ -309,6 +312,7 @@ function StoryBody({
           </Text>
           <T v="body">{story.author_name}</T>
           {story.has_chapters && count ? <T v="muted">{t('common.chapters', { count })}</T> : null}
+          <OtherReaders others={others} inLibrary={!!entry} />
           {entry && story.kind === 'book' && story.has_chapters && story.total_sections !== null ? <WrongChapterCountLink wrong={wrongCount} /> : null}
           {/* One story, never the library or how far you've read (PO, 16 Nov 2026). Not for a hidden story: its
               link would open for nobody else. */}
@@ -633,6 +637,31 @@ function AddFicLink({ storyId, onAdded }: { storyId: string; onAdded: () => void
         error={error || undefined}
       />
       <Button variant="secondary" title={t('story.linkSave')} onPress={() => void save()} loading={saving} />
+    </View>
+  );
+}
+
+/**
+ * Whether you're reading it alone (tester request via the PO, 2 Dec 2026): other readers right now, else in all, else
+ * "only you so far" (only to someone who has it). Counts only, never who.
+ */
+function OtherReaders({ others, inLibrary }: { others: StoryReaders | null; inLibrary: boolean }) {
+  const t = useT();
+  const { c } = useTheme();
+  if (!others) return null;
+  const text =
+    others.reading > 0
+      ? t('story.othersReading', { count: others.reading })
+      : others.readers > 0
+        ? t('story.othersHave', { count: others.readers })
+        : inLibrary
+          ? t('story.onlyYou')
+          : null;
+  if (!text) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+      <Feather name="users" size={14} color={c.muted} />
+      <T v="muted">{text}</T>
     </View>
   );
 }
