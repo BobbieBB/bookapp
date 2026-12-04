@@ -844,3 +844,7 @@ Adding a book heard on Storytel had no way to say so: "I listen to it as an audi
 ## Goodreads fics: one tap to add each as a fic (PO, 4 Dec 2026)
 
 Fics still don't come in from Goodreads in bulk (their authors' wishes, and each fic needs its AO3 link and the "I checked the author's notes" box). But each skipped fic in the import's result now has "Add as a fic →", which opens Add → Fanfiction with its title, author and shelf (as status) filled in; the reader adds the AO3 link (or "I don't have a link") and confirms, as for any fic.
+
+## Home: books or fics on top (PO, 4 Dec 2026)
+
+Home still shows first the kind read most recently (20 Nov 2026), but the second group's header has "Fics on top ↑" / "Books on top ↑", which pins that kind first. Remembered on the device (`livami.home.first`), like the library's order.
