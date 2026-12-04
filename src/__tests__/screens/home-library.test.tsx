@@ -80,6 +80,22 @@ describe('Home', () => {
     expect(await screen.findByText(`Здравей, ${username}`, {}, { timeout: 8000 })).toBeOnTheScreen();
     expect(screen.queryByText('REPLIES TO YOU')).toBeNull();
   });
+
+  // PO, 4 Dec 2026: the kind read last leads, but a reader can pin the other one on top.
+  it('a reader can put fics (or books) on top, and it stays', async () => {
+    await renderScreen('en', Home);
+    expect(await screen.findAllByText('Chaptered', {}, { timeout: 8000 })).not.toHaveLength(0);
+    const order = () => screen.getAllByText(/^CONTINUE READING · /).map((n) => n.props.children);
+    expect(order()).toEqual(['CONTINUE READING · BOOKS', 'CONTINUE READING · FANFICTION']); // books changed last
+    await fireEvent.press(screen.getByRole('button', { name: 'Fics on top ↑' }));
+    expect(order()).toEqual(['CONTINUE READING · FANFICTION', 'CONTINUE READING · BOOKS']);
+    expect(screen.getByRole('button', { name: 'Books on top ↑' })).toBeOnTheScreen();
+
+    await renderScreen('en', Home); // remembered
+    expect(await screen.findAllByText('Chaptered', {}, { timeout: 8000 })).not.toHaveLength(0);
+    await waitFor(() => expect(order()).toEqual(['CONTINUE READING · FANFICTION', 'CONTINUE READING · BOOKS']));
+    await fireEvent.press(screen.getByRole('button', { name: 'Books on top ↑' })); // back, for the tests after this one
+  });
 });
 
 describe('Library', () => {
