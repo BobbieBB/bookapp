@@ -32,8 +32,9 @@
 <main id="invite" hidden>
 <h1><span lang="en">A friend wants to read this with you</span><span lang="bg">Някой иска да чете това с теб</span></h1>
 <p><span lang="en">Livami is where readers talk about books and fanfiction chapter by chapter, without spoilers.</span><span lang="bg">В Livami читателите обсъждат книги и фенфикшън глава по глава, без спойлери.</span></p>
-<p><a id="open" class="button" href="livami://"><span lang="en">Open in Livami</span><span lang="bg">Отвори в Livami</span></a></p>
-<p><span lang="en">Don't have the app yet? Livami is coming soon to the App Store and Google Play.</span><span lang="bg">Още нямаш приложението? Livami скоро ще е в App Store и Google Play.</span></p>
+<p><a id="web" class="button" href="https://livami.expo.app"><span lang="en">Open in the browser</span><span lang="bg">Отвори в браузъра</span></a></p>
+<p><a id="open" href="livami://"><span lang="en">I have the Android app: open it there</span><span lang="bg">Имам приложението за Android: отвори го там</span></a></p>
+<p><span lang="en">Livami works in any browser, on iPhone too. The apps are coming soon to the App Store and Google Play.</span><span lang="bg">Livami работи във всеки браузър, и на iPhone. Приложенията скоро ще са в App Store и Google Play.</span></p>
 </main>
 <script>
   (() => {
@@ -42,7 +43,11 @@
     document.title = 'Livami';
     document.getElementById('missing').hidden = true;
     document.getElementById('invite').hidden = false;
-    document.getElementById('open').href = 'livami://story/' + m[1].toLowerCase();
+    const id = m[1].toLowerCase();
+    // The web version first (PO, 4 Dec 2026): on an iPhone, or without the app, "livami://" goes nowhere and the
+    // page seemed stuck. Readers with the Android app still have the app link.
+    document.getElementById('web').href = 'https://livami.expo.app/story/' + id;
+    document.getElementById('open').href = 'livami://story/' + id;
   })();
 </script>
 <footer>

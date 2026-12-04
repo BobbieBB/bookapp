@@ -848,3 +848,7 @@ Fics still don't come in from Goodreads in bulk (their authors' wishes, and each
 ## Home: books or fics on top (PO, 4 Dec 2026)
 
 Home still shows first the kind read most recently (20 Nov 2026), but the second group's header has "Fics on top ↑" / "Books on top ↑", which pins that kind first. Remembered on the device (`livami.home.first`), like the library's order.
+
+## Shared links open the web version first (PO, 4 Dec 2026)
+
+livami.app/s/<id> only offered "Open in Livami" (livami://), which on an iPhone or without the app goes nowhere, so the page seemed stuck (opened from Messenger). The page's main button now opens the story in the web version (livami.expo.app/story/<id>), with a smaller "I have the Android app: open it there" link. The web version recognises its own story links like the others, so a friend who signs up first is taken to the story afterwards.

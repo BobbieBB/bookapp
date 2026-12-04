@@ -10,9 +10,11 @@ export const SHARE_BASE = 'https://livami.app/s/';
 
 export const shareUrl = (storyId: string) => `${SHARE_BASE}${storyId}`;
 
-const STORY_LINK = /^(?:livami:\/\/\/?story\/|https:\/\/(?:www\.)?livami\.app\/s\/)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(?:[?#].*)?$/i;
+// The web version's own page counts too (livami.expo.app/story/<id>, where livami.app/s/<id> sends iPhone readers):
+// a friend who signs up there comes back to the story afterwards.
+const STORY_LINK = /^(?:livami:\/\/\/?story\/|https:\/\/(?:www\.)?livami\.app\/s\/|https:\/\/livami\.expo\.app\/story\/)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?(?:[?#].*)?$/i;
 
-/** The app path for a shared story link (livami://story/<id> or livami.app/s/<id>), else null. */
+/** The app path for a shared story link (livami://story/<id>, livami.app/s/<id> or the web version's page), else null. */
 export function storyPathFromUrl(url: string): `/story/${string}` | null {
   const m = STORY_LINK.exec(url.trim());
   return m ? `/story/${m[1].toLowerCase()}` : null;
