@@ -836,3 +836,7 @@ A tester tried to answer someone's review. Reviews stay one-way; instead the rev
 ## Ratings vs reviews on a book's page (PO, 4 Dec 2026)
 
 "★ 4.3 · 3 ratings" with nothing under REVIEWS looked broken: most readers leave stars without words. The line now also counts the written reviews ("· 1 review") when there are any, and an empty REVIEWS says "No written reviews yet: so far readers have left only stars."
+
+## Listened, when adding (PO, 4 Dec 2026)
+
+Adding a book heard on Storytel had no way to say so: "I listen to it as an audiobook 🎧" was only on the story page. The add screen now has the same switch under "Add it as" (books and fics, "podfic" for fics), worded "I listened to it…" when adding as Finished. Saved right after the book is added; best effort, like the fandoms.

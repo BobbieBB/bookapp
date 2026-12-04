@@ -423,6 +423,28 @@ it('a book with no division at all is split by pages', async () => {
   );
 });
 
+// PO, 4 Dec 2026: a book heard on Storytel could only be marked as listened after adding it.
+it('a book can be added as listened to, with the wording for one already finished', async () => {
+  const title = `Heard Book ${run}`;
+  await open('en');
+  await fireEvent.changeText(await screen.findByLabelText('Search'), 'zzzz');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Add it by hand' }, { timeout: 3000 }));
+  await fireEvent.changeText(screen.getByLabelText('Title'), title);
+  await fireEvent.changeText(screen.getByLabelText('Author'), 'Someone');
+  await fireEvent.changeText(screen.getByLabelText('Chapters'), '12');
+  expect(screen.getByLabelText('I listen to it as an audiobook 🎧')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Want to read' }));
+  await fireEvent(screen.getByLabelText('I listen to it as an audiobook 🎧'), 'valueChange', true);
+  await pressAdd();
+  await waitFor(
+    async () => {
+      const { data } = await supabase.from('library_entries').select('listened, stories!inner(title)').eq('stories.title', title);
+      expect(data?.map((r) => r.listened)).toEqual([true]);
+    },
+    { timeout: 8000 },
+  );
+});
+
 describe('the story_added event', () => {
   let tracked: jest.SpyInstance;
   beforeEach(() => {
