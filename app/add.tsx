@@ -43,7 +43,7 @@ export default function AddStory() {
   const { c, fonts } = useTheme();
   const t = useT();
   const { profile } = useAuth();
-  const params = useLocalSearchParams<{ kind?: StoryKind; q?: string }>();
+  const params = useLocalSearchParams<{ kind?: StoryKind; q?: string; title?: string; author?: string; status?: LibraryStatus }>();
   const [kind, setKind] = useState<StoryKind>(
     params.kind ?? (profile?.reads_books === false ? 'fanfic' : 'book'),
   );
@@ -71,7 +71,11 @@ export default function AddStory() {
               <Chip label={t('add.kindFanfic')} active={kind === 'fanfic'} onPress={() => setKind('fanfic')} big />
             </View>
           </View>
-          {kind === 'book' ? <AddBook initialQuery={params.q} /> : <AddFic />}
+          {kind === 'book' ? (
+            <AddBook initialQuery={params.q} />
+          ) : (
+            <AddFic initial={{ title: params.title, author: params.author, status: params.status }} />
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -481,19 +485,23 @@ function ShipNickname({ text, onUse }: { text: string; onUse: (ship: string) => 
   return <Button variant="link" title={t('add.useShip', { ship: data })} onPress={() => onUse(data)} />;
 }
 
-function AddFic() {
+/**
+ * initial: a fic skipped by the Goodreads import (PO, 4 Dec 2026) comes here with its title, author and shelf filled
+ * in; the reader still adds its AO3 link (or says there is none) and confirms the author's wishes, as for any fic.
+ */
+function AddFic({ initial = {} }: { initial?: { title?: string; author?: string; status?: LibraryStatus } }) {
   const { c } = useTheme();
   const t = useT();
   const [link, setLink] = useState('');
-  const [title, setTitle] = useState('');
-  const [author, setAuthor] = useState('');
+  const [title, setTitle] = useState(initial.title ?? '');
+  const [author, setAuthor] = useState(initial.author ?? '');
   const [fandom, setFandom] = useState('');
   const [ship, setShip] = useState('');
   const [complete, setComplete] = useState(true);
   const [chapters, setChapters] = useState('');
   const [rating, setRating] = useState<(typeof AO3_RATINGS)[number]>('Not Rated');
   const [warnings, setWarnings] = useState<string[]>([]);
-  const [status, setStatus] = useState<LibraryStatus>('currently_reading');
+  const [status, setStatus] = useState<LibraryStatus>(initial.status ?? 'currently_reading');
   const [listened, setListenedChoice] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

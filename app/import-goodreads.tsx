@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth';
 import {
   importGoodreads,
   parseGoodreadsExport,
+  SHELF_STATUS,
   type GoodreadsBook,
   type GoodreadsShelf,
   type ImportResult,
@@ -107,7 +108,21 @@ export default function ImportGoodreads() {
               <View style={{ gap: space.xs }}>
                 <T v="label">{t('goodreads.ficsSkipped', { count: result.fics.length })}</T>
                 {result.fics.map((b, i) => (
-                  <T key={`${b.title}-${i}`}>{`• ${b.title} – ${b.author}`}</T>
+                  <View key={`${b.title}-${i}`} style={{ gap: 2 }}>
+                    <T>{`• ${b.title} – ${b.author}`}</T>
+                    {/* One by one, with its AO3 link and the author's wishes, like any fic (PO, 4 Dec 2026). */}
+                    <Button
+                      variant="link"
+                      title={t('goodreads.addAsFic')}
+                      accessibilityLabel={t('goodreads.addAsFicLabel', { title: b.title })}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/add',
+                          params: { kind: 'fanfic', title: b.title, author: b.author, status: SHELF_STATUS[b.shelf] },
+                        })
+                      }
+                    />
+                  </View>
                 ))}
                 <T v="muted">{t('goodreads.ficsHow')}</T>
               </View>

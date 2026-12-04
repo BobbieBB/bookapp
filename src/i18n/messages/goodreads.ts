@@ -31,6 +31,8 @@ export const en = {
   'goodreads.addByHand': 'Add them from Add a book: search by title, or add them by hand.',
   'goodreads.ficsSkipped': { one: 'We left out {count} fic:', other: 'We left out {count} fics:' },
   'goodreads.ficsHow': 'Fics don’t come in from Goodreads, out of respect for their authors. Add them under Fanfiction with their AO3 link.',
+  'goodreads.addAsFic': 'Add as a fic →',
+  'goodreads.addAsFicLabel': 'Add {title} as a fic',
   'goodreads.toLibrary': 'To my library',
 } as const satisfies Messages;
 
@@ -64,5 +66,7 @@ export const bg: Translation<typeof en> = {
   'goodreads.addByHand': 'Добави ги от „Добави книга“: потърси по заглавие или ги добави на ръка.',
   'goodreads.ficsSkipped': { one: 'Пропуснахме {count} фикшън:', other: 'Пропуснахме {count} фикшъна:' },
   'goodreads.ficsHow': 'Фикшъните не се внасят от Goodreads от уважение към авторите им. Добави ги във „Фенфикшън“ с линка им от AO3.',
+  'goodreads.addAsFic': 'Добави като фикшън →',
+  'goodreads.addAsFicLabel': 'Добави {title} като фикшън',
   'goodreads.toLibrary': 'Към библиотеката',
 };

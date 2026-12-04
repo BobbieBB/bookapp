@@ -841,6 +841,14 @@ A tester tried to answer someone's review. Reviews stay one-way; instead the rev
 
 Adding a book heard on Storytel had no way to say so: "I listen to it as an audiobook 🎧" was only on the story page. The add screen now has the same switch under "Add it as" (books and fics, "podfic" for fics), worded "I listened to it…" when adding as Finished. Saved right after the book is added; best effort, like the fandoms.
 
+## Goodreads fics: one tap to add each as a fic (PO, 4 Dec 2026)
+
+Fics still don't come in from Goodreads in bulk (their authors' wishes, and each fic needs its AO3 link and the "I checked the author's notes" box). But each skipped fic in the import's result now has "Add as a fic →", which opens Add → Fanfiction with its title, author and shelf (as status) filled in; the reader adds the AO3 link (or "I don't have a link") and confirms, as for any fic.
+
+## Home: books or fics on top (PO, 4 Dec 2026)
+
+Home still shows first the kind read most recently (20 Nov 2026), but the second group's header has "Fics on top ↑" / "Books on top ↑", which pins that kind first. Remembered on the device (`livami.home.first`), like the library's order.
+
 ## Covers for everyone (PO, 4 Dec 2026)
 
 A published book added by hand has no cover for anyone, and a reader's own cover stays private. Admins can now give a **book** a cover every reader sees: on the book's page, pencil → choose their own cover as usual → "Admin: use this cover for everyone" (and "Admin: remove the cover for everyone"). The file goes to the public Storage bucket `public-covers` (admins only can add or remove files, named `<story id>-<suffix>.jpg|png|webp`); `set_public_cover(story, file)` (admins only, books only) stores `livami-cover:<file>` in `stories.cover_url`, and the app turns it into the bucket's public link. Never for fics: their art is someone else's (fanart). Use the publisher's cover of the edition, as Open Library and Google Books do.

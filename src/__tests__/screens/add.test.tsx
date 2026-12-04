@@ -445,6 +445,15 @@ it('a book can be added as listened to, with the wording for one already finishe
   );
 });
 
+// PO, 4 Dec 2026: a fic the Goodreads import skipped opens here with its title, author and shelf filled in.
+it('a fic from the Goodreads import comes with its title, author and status filled in', async () => {
+  await renderScreen('en', { add: AddStory }, `/add?kind=fanfic&title=${encodeURIComponent('A Skipped Fic')}&author=someone_invented&status=finished`);
+  await fireEvent.press(await screen.findByText('I don’t have a link', {}, { timeout: 3000 }));
+  expect(screen.getByLabelText('Title').props.value).toBe('A Skipped Fic');
+  expect(screen.getByLabelText('Author').props.value).toBe('someone_invented');
+  expect(screen.getByRole('button', { name: 'Finished' })).toBeSelected();
+});
+
 describe('the story_added event', () => {
   let tracked: jest.SpyInstance;
   beforeEach(() => {

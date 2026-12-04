@@ -12,6 +12,7 @@ import { NotificationRow } from '@/components/NotificationRow';
 import { Button, Card, ErrorText, T } from '@/components/ui';
 import { useLanguage, useT, type Language } from '@/i18n';
 import { useAuth } from '@/lib/auth';
+import { useHomeFirst } from '@/lib/homeFirst';
 import { useMyLibrary } from '@/lib/library';
 import { continueReadingHints, repliesToYou, unreadModerationNotices } from '@/lib/notifications';
 import { useMySuspension } from '@/lib/suspension';
@@ -49,11 +50,14 @@ export default function Home() {
   // what the reader said they read. Everything stays reachable in My Library.
   // The kind read most recently comes first (PO, 20 Nov 2026): the library arrives newest first, so the
   // group whose first entry is newer leads. At most 3 per group keep Home short; the rest are in My Library.
+  const [first, setFirst] = useHomeFirst();
   const groups = (['fanfic', 'book'] as const)
     .filter((kind) => (kind === 'book' ? profile?.reads_books : profile?.reads_fanfic) !== false)
     .map((kind) => ({ kind, items: entries.filter((e) => e.story.kind === kind) }))
     .filter((g) => g.items.length)
-    .sort((a, b) => (a.items[0].updated_at < b.items[0].updated_at ? 1 : a.items[0].updated_at > b.items[0].updated_at ? -1 : 0));
+    .sort((a, b) => (a.items[0].updated_at < b.items[0].updated_at ? 1 : a.items[0].updated_at > b.items[0].updated_at ? -1 : 0))
+    // ...unless the reader pinned one kind on top (PO, 4 Dec 2026).
+    .sort((a, b) => (first === 'recent' ? 0 : (a.kind === first ? 0 : 1) - (b.kind === first ? 0 : 1)));
 
   const hintFor = (storyId: string) => {
     const e = entries.find((x) => x.story_id === storyId);
@@ -79,9 +83,19 @@ export default function Home() {
         {loading ? (
           <ActivityIndicator color={c.signal} />
         ) : groups.length ? (
-          groups.map(({ kind, items }) => (
+          groups.map(({ kind, items }, i) => (
             <View key={kind} style={{ gap: space.m }}>
-              <T v="overline">{kind === 'fanfic' ? t('home.continueFanfic') : t('home.continueBooks')}</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
+                <T v="overline">{kind === 'fanfic' ? t('home.continueFanfic') : t('home.continueBooks')}</T>
+                {/* On the second group: bring it on top, and keep it there. */}
+                {i > 0 ? (
+                  <Button
+                    variant="link"
+                    title={t(kind === 'fanfic' ? 'home.ficsFirst' : 'home.booksFirst')}
+                    onPress={() => setFirst(kind)}
+                  />
+                ) : null}
+              </View>
               {items.slice(0, HOME_ROWS).map((e) => (
                 <StoryRow key={e.story_id} entry={e} hint={hintFor(e.story_id)} coverUrl={coverUrls[e.story_id]} />
               ))}

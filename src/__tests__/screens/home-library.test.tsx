@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Share } from 'react-native';
 
 import Home from '../../../app/(tabs)/index';
@@ -7,6 +8,7 @@ import Library from '../../../app/(tabs)/library';
 import { renderScreen as renderRoute } from '../../../test/router';
 import type { Language } from '../../i18n';
 import { addToLibrary, createBook, createFic } from '../../lib/stories';
+import { HOME_FIRST_STORAGE_KEY } from '../../lib/homeFirst';
 import { supabase } from '../../lib/supabase';
 
 // A real reader in the local Supabase stack with a 10-chapter book in progress (chapter 3 done),
@@ -79,6 +81,35 @@ describe('Home', () => {
     expect(screen.getByText('Прочетена част 1 от 3')).toBeOnTheScreen();
     expect(await screen.findByText(`Здравей, ${username}`, {}, { timeout: 8000 })).toBeOnTheScreen();
     expect(screen.queryByText('REPLIES TO YOU')).toBeNull();
+  });
+
+  // PO, 4 Dec 2026: the kind read last leads, but a reader can pin the other one on top.
+  it('a reader can put fics (or books) on top, and it stays', async () => {
+    // Home shows what is being read: the fic, on hold so far, is picked up again for this test.
+    const { data: held } = await supabase.from('library_entries').select('story_id, stories!inner(title)').eq('stories.title', 'Held fic').throwOnError();
+    const ficId = held![0].story_id as string;
+    await supabase.from('library_entries').update({ status: 'currently_reading' }).eq('story_id', ficId).throwOnError();
+    const { data: me } = await supabase.auth.getUser();
+    // Home shows only the kinds a reader said they read.
+    await supabase.from('profiles').update({ reads_books: true, reads_fanfic: true }).eq('id', me.user!.id).throwOnError();
+    // Then the books are touched again, so they are the kind read last.
+    await supabase.from('library_entries').update({ progress_page: 31 }).eq('progress_page', 30).throwOnError();
+    try {
+      await renderScreen('en', Home);
+      expect(await screen.findAllByText('Chaptered', {}, { timeout: 8000 })).not.toHaveLength(0);
+      const order = () => screen.getAllByText(/^CONTINUE READING · /).map((n) => n.props.children);
+      await waitFor(() => expect(order()).toEqual(['CONTINUE READING · BOOKS', 'CONTINUE READING · FANFICTION']), { timeout: 8000 });
+      await fireEvent.press(screen.getByRole('button', { name: 'Fics on top ↑' }));
+      expect(order()).toEqual(['CONTINUE READING · FANFICTION', 'CONTINUE READING · BOOKS']);
+      expect(await AsyncStorage.getItem(HOME_FIRST_STORAGE_KEY)).toBe('fanfic'); // remembered on the device
+      await fireEvent.press(screen.getByRole('button', { name: 'Books on top ↑' }));
+      expect(order()).toEqual(['CONTINUE READING · BOOKS', 'CONTINUE READING · FANFICTION']);
+    } finally {
+      await AsyncStorage.removeItem(HOME_FIRST_STORAGE_KEY);
+      await supabase.from('library_entries').update({ status: 'on_hold' }).eq('story_id', ficId).throwOnError();
+      await supabase.from('profiles').update({ reads_fanfic: false }).eq('id', me.user!.id).throwOnError();
+      await supabase.from('library_entries').update({ progress_page: 30 }).eq('progress_page', 31).throwOnError();
+    }
   });
 });
 
