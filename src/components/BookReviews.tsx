@@ -23,12 +23,17 @@ export function BookReviews({ storyId, version }: { storyId: string; version: nu
   return (
     <View style={{ gap: space.s }}>
       {shownStats && shownStats.count > 0 ? (
-        <T v="label">{t('finishing.ratings', { average: shownStats.average.toFixed(1), count: shownStats.count })}</T>
+        <T v="label">
+          {t('finishing.ratings', { average: shownStats.average.toFixed(1), count: shownStats.count })}
+          {shownReviews?.length ? ` · ${t('finishing.reviewCount', { count: shownReviews.length })}` : ''}
+        </T>
       ) : null}
       <T v="overline">{t('finishing.reviews')}</T>
       {/* A tester tried to answer a review (PO, 2 Dec 2026): say where the conversation is. */}
       <T v="muted">{t('finishing.reviewsAreNotChats')}</T>
       {stats.error || reviews.error ? <ErrorText>{t('finishing.reviewsFailed')}</ErrorText> : null}
+      {/* PO, 4 Dec 2026: "3 ratings" but nothing under REVIEWS looked broken. Most readers leave only stars. */}
+      {shownReviews && shownReviews.length === 0 ? <T v="muted">{t('finishing.noReviews')}</T> : null}
       {shownReviews ? (
         shownReviews.map((r) => <ReviewCard key={r.id} review={r} mine={r.author?.id === userId} />)
       ) : reviews.error ? null : (

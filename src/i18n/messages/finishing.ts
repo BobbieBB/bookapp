@@ -35,6 +35,8 @@ export const en = {
   'finishing.reviews': 'REVIEWS',
   'finishing.reviewsFailed': 'We couldn’t load the reviews.',
   'finishing.spoilerHidden': 'Contains spoilers. Tap to show.',
+  'finishing.reviewCount': { one: '{count} review', other: '{count} reviews' },
+  'finishing.noReviews': 'No written reviews yet: so far readers have left only stars.',
 };
 
 export const bg: Translation<typeof en> = {
@@ -72,4 +74,6 @@ export const bg: Translation<typeof en> = {
   'finishing.reviews': 'МНЕНИЯ',
   'finishing.reviewsFailed': 'Не успяхме да заредим мненията.',
   'finishing.spoilerHidden': 'Съдържа спойлери. Докосни, за да се покаже.',
+  'finishing.reviewCount': { one: '{count} мнение', other: '{count} мнения' },
+  'finishing.noReviews': 'Още няма написани мнения: засега читателите са оставили само звезди.',
 };
