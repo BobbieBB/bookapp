@@ -7,14 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChoiceList, Sheet } from '@/components/Sheet';
 import { ChapterSuggestions } from '@/components/ChapterSuggestions';
 import { Checkbox } from '@/components/TermsConsent';
-import { Button, Card, Chip, ErrorText, Field, T } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Field, T, Toggle } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { parseAo3Share } from '@/lib/ao3Share';
 import { addFavouriteFandom, shipForNickname } from '@/lib/discover';
 import type { BookForSuggestions } from '@/lib/chapterSuggestions';
 import { findFicMatches } from '@/lib/sameFic';
 import { statusKey } from '@/lib/library';
-import { chaptersError, finishStory } from '@/lib/story';
+import { chaptersError, finishStory, setListened } from '@/lib/story';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useLookup } from '@/lib/useLookup';
@@ -88,11 +88,16 @@ function StatusPicker({
   onChange,
   kind,
   wip = false,
+  listened,
+  onListened,
 }: {
   value: LibraryStatus;
   onChange: (s: LibraryStatus) => void;
   kind: StoryKind;
   wip?: boolean;
+  /** Audiobook / podfic (PO, 4 Dec 2026: adding a book heard on Storytel had no way to say so). */
+  listened: boolean;
+  onListened: (listened: boolean) => void;
 }) {
   const t = useT();
   // Switching to WIP after picking Finished: back to Currently Reading, the status a WIP reader keeps.
@@ -114,8 +119,14 @@ function StatusPicker({
           <Chip key={s} label={label} active={value === s} onPress={() => onChange(s)} />
         ))}
       </View>
+      <Toggle label={t(listenedKey(kind, value === 'finished'))} value={listened} onChange={onListened} />
     </View>
   );
+}
+
+function listenedKey(kind: StoryKind, done: boolean) {
+  if (kind === 'fanfic') return done ? 'add.listenedPodficDone' : 'story.listenedPodfic';
+  return done ? 'add.listenedAudiobookDone' : 'story.listenedAudiobook';
 }
 
 /**
@@ -163,8 +174,14 @@ async function finish(
   source: BookSource | 'manual' | 'ao3',
   language?: BookLanguage,
   fandoms: string[] = [],
+  listened = false,
 ) {
   await addToLibrary(story.id, status);
+  if (listened) {
+    const me = (await supabase.auth.getSession()).data.session?.user.id;
+    // Best effort, like the fandoms: the reader can switch it on the story page.
+    if (me) await setListened(story.id, me, true).catch(() => undefined);
+  }
   // Only once the fic is in the library: a failed add must not leave its fandom followed.
   await followFandoms(fandoms);
   void track('story_added', language ? { kind, source, status, language } : { kind, source, status });
@@ -318,6 +335,7 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
   const [chapters, setChapters] = useState('');
   const [split, setSplit] = useState<SplitKind>('chapter');
   const [status, setStatus] = useState<LibraryStatus>('currently_reading');
+  const [listened, setListenedChoice] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saveError, setError] = useState('');
   const fields = useFieldErrors();
@@ -338,7 +356,7 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
       const story =
         existing ??
         (await createBook(book, split === 'pages' ? { pages: n } : { chapters: chapters.trim() ? n : null, label: split }, language));
-      await finish(story, status, 'book', book.source, language);
+      await finish(story, status, 'book', book.source, language, [], listened);
     } catch (e) {
       setError(friendly(e, t));
       setBusy(false);
@@ -374,7 +392,7 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
           </>
         )
       )}
-      <StatusPicker value={status} onChange={setStatus} kind="book" />
+      <StatusPicker value={status} onChange={setStatus} kind="book" listened={listened} onListened={setListenedChoice} />
       <ErrorText>{error}</ErrorText>
       <Button title={t('add.addToLibrary')} onPress={save} loading={busy} disabled={existing === undefined} />
       <Button variant="link" title={t('add.backToResults')} onPress={onCancel} />
@@ -390,6 +408,7 @@ function ManualBook({ initialTitle, onCancel }: { initialTitle: string; onCancel
   const [split, setSplit] = useState<SplitKind>('chapter');
   const [language, setLanguage] = useState<BookLanguage>(guessLanguage(initialTitle));
   const [status, setStatus] = useState<LibraryStatus>('currently_reading');
+  const [listened, setListenedChoice] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const fields = useFieldErrors();
@@ -413,7 +432,7 @@ function ManualBook({ initialTitle, onCancel }: { initialTitle: string; onCancel
         language,
         split: split === 'chapter' ? undefined : split,
       });
-      await finish(story, status, 'book', 'manual', language);
+      await finish(story, status, 'book', 'manual', language, [], listened);
     } catch (e) {
       setError(friendly(e, t));
       setBusy(false);
@@ -436,7 +455,7 @@ function ManualBook({ initialTitle, onCancel }: { initialTitle: string; onCancel
         suggestFor={{ title, author }}
       />
       <LanguagePicker value={language} onChange={setLanguage} />
-      <StatusPicker value={status} onChange={setStatus} kind="book" />
+      <StatusPicker value={status} onChange={setStatus} kind="book" listened={listened} onListened={setListenedChoice} />
       <ErrorText>{error}</ErrorText>
       <Button title={t('add.addToLibrary')} onPress={save} loading={busy} />
       <Button variant="link" title={t('add.backToSearch')} onPress={onCancel} />
@@ -475,6 +494,7 @@ function AddFic() {
   const [rating, setRating] = useState<(typeof AO3_RATINGS)[number]>('Not Rated');
   const [warnings, setWarnings] = useState<string[]>([]);
   const [status, setStatus] = useState<LibraryStatus>('currently_reading');
+  const [listened, setListenedChoice] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const fields = useFieldErrors();
@@ -580,7 +600,7 @@ function AddFic() {
           await addToLibrary(joining.id, status);
           await setFicLink(joining.id, canonical).catch(() => undefined);
         }
-        await finish(joining, status, 'fanfic', noLink ? 'manual' : 'ao3', undefined, joining.fandoms);
+        await finish(joining, status, 'fanfic', noLink ? 'manual' : 'ao3', undefined, joining.fandoms, listened);
       } catch (e) {
         setError(friendly(e, t));
         setBusy(false);
@@ -595,7 +615,7 @@ function AddFic() {
     setError('');
     try {
       if (existing && !noLink) {
-        await finish(existing, status, 'fanfic', 'ao3', undefined, existing.fandoms);
+        await finish(existing, status, 'fanfic', 'ao3', undefined, existing.fandoms, listened);
         return;
       }
       const n = Number(chapters);
@@ -610,7 +630,7 @@ function AddFic() {
         rating,
         warnings,
       });
-      await finish(story, status, 'fanfic', noLink ? 'manual' : 'ao3', undefined, [fandom.trim()]);
+      await finish(story, status, 'fanfic', noLink ? 'manual' : 'ao3', undefined, [fandom.trim()], listened);
     } catch (e) {
       setError(friendly(e, t));
       setBusy(false);
@@ -705,7 +725,7 @@ function AddFic() {
 
       {ready && (
         <>
-          <StatusPicker value={status} onChange={setStatus} kind="fanfic" wip={joining ? joining.status === 'ongoing' : existing && !noLink ? existing.status === 'ongoing' : !complete} />
+          <StatusPicker value={status} onChange={setStatus} kind="fanfic" listened={listened} onListened={setListenedChoice} wip={joining ? joining.status === 'ongoing' : existing && !noLink ? existing.status === 'ongoing' : !complete} />
           {/* Some authors ask in their notes not to be listed on other sites (Goodreads, StoryGraph…). We never read
               AO3, so the reader, who is on the fic's page, confirms it before adding (PO, 27 Nov 2026). */}
           <Card tone="mine">
