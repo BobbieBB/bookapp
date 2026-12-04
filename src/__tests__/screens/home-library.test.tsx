@@ -89,6 +89,9 @@ describe('Home', () => {
     const { data: held } = await supabase.from('library_entries').select('story_id, stories!inner(title)').eq('stories.title', 'Held fic').throwOnError();
     const ficId = held![0].story_id as string;
     await supabase.from('library_entries').update({ status: 'currently_reading' }).eq('story_id', ficId).throwOnError();
+    const { data: me } = await supabase.auth.getUser();
+    // Home shows only the kinds a reader said they read.
+    await supabase.from('profiles').update({ reads_books: true, reads_fanfic: true }).eq('id', me.user!.id).throwOnError();
     // Then the books are touched again, so they are the kind read last.
     await supabase.from('library_entries').update({ progress_page: 31 }).eq('progress_page', 30).throwOnError();
     try {
@@ -104,6 +107,7 @@ describe('Home', () => {
     } finally {
       await AsyncStorage.removeItem(HOME_FIRST_STORAGE_KEY);
       await supabase.from('library_entries').update({ status: 'on_hold' }).eq('story_id', ficId).throwOnError();
+      await supabase.from('profiles').update({ reads_fanfic: false }).eq('id', me.user!.id).throwOnError();
       await supabase.from('library_entries').update({ progress_page: 30 }).eq('progress_page', 31).throwOnError();
     }
   });
