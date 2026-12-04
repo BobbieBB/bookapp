@@ -16,6 +16,9 @@ export const en = {
   'covers.uploadFailed': 'We couldn’t save your cover. Please try again.',
   'covers.removeFailed': 'We couldn’t remove your cover. Please try again.',
   'covers.loadFailed': 'We couldn’t load your cover.',
+  'covers.everyone': 'Admin: use this cover for everyone',
+  'covers.everyoneRemove': 'Admin: remove the cover for everyone',
+  'covers.everyoneFailed': 'We couldn’t change the cover for everyone. Please try again.',
 } as const;
 
 export const bg: Translation<typeof en> = {
@@ -34,4 +37,7 @@ export const bg: Translation<typeof en> = {
   'covers.uploadFailed': 'Не успяхме да запазим корицата ти. Опитай пак.',
   'covers.removeFailed': 'Не успяхме да махнем корицата ти. Опитай пак.',
   'covers.loadFailed': 'Не успяхме да заредим корицата ти.',
+  'covers.everyone': 'Админ: тази корица за всички',
+  'covers.everyoneRemove': 'Админ: махни корицата за всички',
+  'covers.everyoneFailed': 'Не успяхме да сменим корицата за всички. Опитай пак.',
 };

@@ -28,6 +28,7 @@ psql -v ON_ERROR_STOP=1 -d $DB -f tests/terms_acceptance.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/private_library.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/library_order.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/story_readers.test.sql
+psql -v ON_ERROR_STOP=1 -d $DB -f tests/public_covers.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/suspend.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/profile_privacy.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/account_cleanup.test.sql

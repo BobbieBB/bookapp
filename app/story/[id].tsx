@@ -356,7 +356,14 @@ function StoryBody({
 
       <ErrorText>{error}</ErrorText>
 
-      {entry ? <CoverActions cover={myCover} open={coverOpen} onClose={() => setCoverOpen(false)} /> : null}
+      {entry ? (
+        <CoverActions
+          cover={myCover}
+          open={coverOpen}
+          onClose={() => setCoverOpen(false)}
+          everyone={profile?.is_admin && story.kind === 'book' ? { storyId: story.id, coverUrl: story.cover_url, onChanged } : undefined}
+        />
+      ) : null}
 
       {entry && libraryEntry ? (
         <Card style={{ gap: space.m }}>
