@@ -832,3 +832,7 @@ Replies had no "Reply", so readers answered them with a new comment and the conv
 ## Reviews say where the conversation is (tester via the PO, 2 Dec 2026)
 
 A tester tried to answer someone's review. Reviews stay one-way; instead the review field's placeholder says "To talk with other readers, go to The Epilogue", and under REVIEWS on a book's page a line says reviews can't be answered and points to The Epilogue once you've finished the book.
+
+## Ratings vs reviews on a book's page (PO, 4 Dec 2026)
+
+"★ 4.3 · 3 ratings" with nothing under REVIEWS looked broken: most readers leave stars without words. The line now also counts the written reviews ("· 1 review") when there are any, and an empty REVIEWS says "No written reviews yet: so far readers have left only stars."

@@ -345,7 +345,7 @@ describe('a book page', () => {
     await rateBook(id, 4.5);
     await saveReview(id, 'Beautiful and strange', false);
     await renderScreen('en', { 'story/[id]': StoryScreen }, `/story/${id}`);
-    expect(await screen.findByText('★ 3.8 · 2 ratings', {}, { timeout: 8000 })).toBeOnTheScreen();
+    expect(await screen.findByText('★ 3.8 · 2 ratings · 2 reviews', {}, { timeout: 8000 })).toBeOnTheScreen();
     // The ratings line and the review list load separately: wait for the reviews themselves.
     const spoiler = await screen.findByText('Contains spoilers. Tap to show.', {}, { timeout: 8000 });
     expect(await screen.findByText('Beautiful and strange', {}, { timeout: 8000 })).toBeOnTheScreen();
@@ -360,11 +360,13 @@ describe('a book page', () => {
     await rateBook(id, 3);
     await renderScreen('en', finishedRoutes, `/story/${id}`);
     expect(await screen.findByText('★ 3.0 · 1 rating', {}, { timeout: 8000 })).toBeOnTheScreen();
+    // PO, 4 Dec 2026: stars without words used to leave REVIEWS looking broken.
+    expect(await screen.findByText('No written reviews yet: so far readers have left only stars.', {}, { timeout: 8000 })).toBeOnTheScreen();
     await act(async () => router.push(`/finished/${id}`));
     await screen.findByLabelText('Rate 5 stars', {}, { timeout: 8000 });
     await rateBook(id, 5);
     await act(async () => router.back());
-    expect(await screen.findByText('★ 5.0 · 1 rating', {}, { timeout: 8000 })).toBeOnTheScreen();
+    expect(await screen.findByText(/^★ 5\.0 · 1 rating/, {}, { timeout: 8000 })).toBeOnTheScreen();
   });
 
   it('a fic page shows no ratings or reviews', async () => {
