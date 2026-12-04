@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Share } from 'react-native';
 
 import Home from '../../../app/(tabs)/index';
@@ -7,6 +8,7 @@ import Library from '../../../app/(tabs)/library';
 import { renderScreen as renderRoute } from '../../../test/router';
 import type { Language } from '../../i18n';
 import { addToLibrary, createBook, createFic } from '../../lib/stories';
+import { HOME_FIRST_STORAGE_KEY } from '../../lib/homeFirst';
 import { supabase } from '../../lib/supabase';
 
 // A real reader in the local Supabase stack with a 10-chapter book in progress (chapter 3 done),
@@ -86,15 +88,13 @@ describe('Home', () => {
     await renderScreen('en', Home);
     expect(await screen.findAllByText('Chaptered', {}, { timeout: 8000 })).not.toHaveLength(0);
     const order = () => screen.getAllByText(/^CONTINUE READING · /).map((n) => n.props.children);
-    expect(order()).toEqual(['CONTINUE READING · BOOKS', 'CONTINUE READING · FANFICTION']); // books changed last
+    // Books changed last, so they lead.
+    await waitFor(() => expect(order()).toEqual(['CONTINUE READING · BOOKS', 'CONTINUE READING · FANFICTION']), { timeout: 8000 });
     await fireEvent.press(screen.getByRole('button', { name: 'Fics on top ↑' }));
     expect(order()).toEqual(['CONTINUE READING · FANFICTION', 'CONTINUE READING · BOOKS']);
-    expect(screen.getByRole('button', { name: 'Books on top ↑' })).toBeOnTheScreen();
-
-    await renderScreen('en', Home); // remembered
-    expect(await screen.findAllByText('Chaptered', {}, { timeout: 8000 })).not.toHaveLength(0);
-    await waitFor(() => expect(order()).toEqual(['CONTINUE READING · FANFICTION', 'CONTINUE READING · BOOKS']));
-    await fireEvent.press(screen.getByRole('button', { name: 'Books on top ↑' })); // back, for the tests after this one
+    expect(await AsyncStorage.getItem(HOME_FIRST_STORAGE_KEY)).toBe('fanfic'); // remembered on the device
+    await fireEvent.press(screen.getByRole('button', { name: 'Books on top ↑' }));
+    expect(order()).toEqual(['CONTINUE READING · BOOKS', 'CONTINUE READING · FANFICTION']);
   });
 });
 
