@@ -1,6 +1,6 @@
-import { forgetCoverLinks, myCoverUrl, myCoverUrls, removeCover, uploadCover } from '../covers';
+import { coverSrc, forgetCoverLinks, myCoverUrl, myCoverUrls, removeCover, removeCoverForEveryone, setCoverForEveryone, uploadCover } from '../covers';
 import { addToLibrary, createManualBook } from '../stories';
-import { sql } from '../../../test/database';
+import { setAdmin, sql } from '../../../test/database';
 import { supabase } from '../supabase';
 
 // Private custom covers in Supabase Storage (docs/DECISIONS.md, "Custom covers"): only you ever
@@ -180,3 +180,34 @@ it('replacing a cover removes the old file; removing it goes back to the usual c
   const { data: gone } = await supabase.storage.from('covers').download(second);
   expect(gone).toBeNull();
 });
+
+// Covers for everyone (PO, 4 Dec 2026): an admin puts their cover in place for every reader of a book.
+describe('a cover for everyone', () => {
+  it('an admin shares their cover; another reader sees it; then it can be taken away', async () => {
+    await as(owner);
+    const book = (await createManualBook({ title: `Public Cover ${run}`, author: 'x', chapters: 2, language: 'bg' })).id;
+    await addToLibrary(book, 'currently_reading');
+    await uploadCover(book, PNG.buffer, 'image/png');
+    const mine = await myCoverUrl(book);
+    setAdmin(owner.id, true);
+    try {
+      await setCoverForEveryone(book, mine!, null);
+      await as(other);
+      const { data } = await supabase.from('stories').select('cover_url').eq('id', book).single().throwOnError();
+      expect(data.cover_url).toMatch(new RegExp(`^livami-cover:${book}-[a-z0-9]+\\.png$`));
+      const shown = await fetch(coverSrc(data.cover_url)!);
+      expect(shown.ok).toBe(true);
+
+      // A reader who isn't an admin can't.
+      await expect(setCoverForEveryone(book, mine!, data.cover_url)).rejects.toBeTruthy();
+
+      await as(owner);
+      await removeCoverForEveryone(book, data.cover_url);
+      const { data: after } = await supabase.from('stories').select('cover_url').eq('id', book).single().throwOnError();
+      expect(after.cover_url).toBeNull();
+    } finally {
+      setAdmin(owner.id, false);
+    }
+  });
+});
+

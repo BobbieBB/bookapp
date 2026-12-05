@@ -852,3 +852,7 @@ Home still shows first the kind read most recently (20 Nov 2026), but the second
 ## Shared links open the web version first (PO, 4 Dec 2026)
 
 livami.app/s/<id> only offered "Open in Livami" (livami://), which on an iPhone or without the app goes nowhere, so the page seemed stuck (opened from Messenger). The page's main button now opens the story in the web version (livami.expo.app/story/<id>), with a smaller "I have the Android app: open it there" link. The web version recognises its own story links like the others, so a friend who signs up first is taken to the story afterwards.
+
+## Covers for everyone (PO, 4 Dec 2026)
+
+A published book added by hand has no cover for anyone, and a reader's own cover stays private. Admins can now give a **book** a cover every reader sees: on the book's page, pencil → choose their own cover as usual → "Admin: use this cover for everyone" (and "Admin: remove the cover for everyone"). The file goes to the public Storage bucket `public-covers` (admins only can add or remove files, named `<story id>-<suffix>.jpg|png|webp`); `set_public_cover(story, file)` (admins only, books only) stores `livami-cover:<file>` in `stories.cover_url`, and the app turns it into the bucket's public link. Never for fics: their art is someone else's (fanart). Use the publisher's cover of the edition, as Open Library and Google Books do.
