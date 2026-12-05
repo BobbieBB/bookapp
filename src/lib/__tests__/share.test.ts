@@ -36,6 +36,7 @@ it('a shared link gives the story path; anything else gives nothing', () => {
   expect(storyPathFromUrl(`livami://story/${id}`)).toBe(`/story/${id}`);
   expect(storyPathFromUrl(`livami:///story/${id.toUpperCase()}`)).toBe(`/story/${id}`);
   expect(storyPathFromUrl(`https://livami.app/s/${id}`)).toBe(`/story/${id}`);
+  expect(storyPathFromUrl(`https://livami.expo.app/story/${id}`)).toBe(`/story/${id}`); // the web version, from the share page
   expect(storyPathFromUrl(`https://livami.app/s/${id}/?ref=x`)).toBe(`/story/${id}`);
   expect(storyPathFromUrl('livami://story/not-a-story')).toBeNull();
   expect(storyPathFromUrl(`livami://room/${id}/epilogue`)).toBeNull();
