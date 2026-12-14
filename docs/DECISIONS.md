@@ -852,3 +852,7 @@ Home still shows first the kind read most recently (20 Nov 2026), but the second
 ## Shared links open the web version first (PO, 4 Dec 2026)
 
 livami.app/s/<id> only offered "Open in Livami" (livami://), which on an iPhone or without the app goes nowhere, so the page seemed stuck (opened from Messenger). The page's main button now opens the story in the web version (livami.expo.app/story/<id>), with a smaller "I have the Android app: open it there" link. The web version recognises its own story links like the others, so a friend who signs up first is taken to the story afterwards.
+
+## The site points iPhone readers to the web version (PO, 14 Dec 2026)
+
+The App Store is not in sight (Apple's enrolment is stuck), so livami.app no longer says "Coming soon to the App Store and Google Play". Its main button opens the web version (livami.expo.app), with how to add it to a phone's home screen; "Coming soon to Google Play" stays until the Play release.

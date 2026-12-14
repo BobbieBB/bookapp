@@ -115,6 +115,8 @@ h2 { margin: 32px 0 8px; font: 800 22px/1.25 'Sofia Sans', system-ui, sans-serif
   background: var(--surface);
   font-weight: 700;
 }
+.try { margin: 12px 0 0; }
+.try .button { min-height: 44px; box-sizing: border-box; }
 .points { display: grid; gap: 14px; margin: 32px 0 0; padding: 0; list-style: none; }
 .points li {
   background: var(--surface);
