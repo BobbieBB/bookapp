@@ -1,10 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ChapterSuggestions } from '@/components/ChapterSuggestions';
 import { BookReviews } from '@/components/BookReviews';
+import { Journal } from '@/components/Journal';
 import { StoryRooms } from '@/components/StoryRooms';
 import { CoverActions, CoverEditButton, useCustomCover } from '@/components/CustomCover';
 import { StoryCover } from '@/components/StoryCover';
@@ -46,6 +47,7 @@ import {
   type StoryDetails,
 } from '@/lib/story';
 import { type LibraryEntry, type LibraryStatus } from '@/lib/types';
+import { useKeyboardSpace } from '@/lib/keyboard';
 import { useLookup } from '@/lib/useLookup';
 import { radius, softShadow, space, useTheme } from '@/theme';
 
@@ -71,13 +73,32 @@ export default function StoryScreen() {
   const shown = page.data ?? (page.previous?.story.id === id ? page.previous : undefined);
   const reload = () => setVersion((v) => v + 1);
   useFocusEffect(useCallback(() => setVersion((v) => v + 1), []));
+  // The journal's fields sit low on the page: keep them above the keyboard on Android.
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const kb = useKeyboardSpace(scroll);
 
   return (
-    <ScrollView style={{ backgroundColor: c.ground }} contentContainerStyle={{ padding: space.xl, gap: space.l }}>
+    <ScrollView
+      ref={scroll}
+      onScroll={kb.onScroll}
+      scrollEventThrottle={16}
+      keyboardShouldPersistTaps="handled"
+      style={{ backgroundColor: c.ground }}
+      contentContainerStyle={{ padding: space.xl, paddingBottom: space.xl + kb.bottom, gap: space.l }}
+    >
       {shown && userId ? (
         <>
           <StoryBody story={shown.story} entry={shown.entry} others={shown.others} userId={userId} onChanged={reload} />
           <StoryRooms storyId={shown.story.id} version={version} label={sectionLabel(shown.story)} />
+          {shown.entry ? (
+            <Journal
+              storyId={shown.story.id}
+              label={sectionLabel(shown.story)}
+              count={chapterCount(shown.story)}
+              progress={shown.entry.progress_section}
+              finished={shown.entry.status === 'finished'}
+            />
+          ) : null}
           {shown.story.kind === 'book' ? <BookReviews storyId={shown.story.id} version={version} /> : null}
         </>
       ) : page.error instanceof StoryUnavailable ? (
