@@ -8,7 +8,7 @@
 create table public.readings (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null default auth.uid(),
-  story_id    uuid not null,
+  story_id    uuid not null references public.stories (id) on delete cascade,
   started_on  date,
   finished_on date,
   created_at  timestamptz not null default now(),
