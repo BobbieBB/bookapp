@@ -856,3 +856,9 @@ livami.app/s/<id> only offered "Open in Livami" (livami://), which on an iPhone 
 ## The site points iPhone readers to the web version (PO, 14 Dec 2026)
 
 The App Store is not in sight (Apple's enrolment is stuck), so livami.app no longer says "Coming soon to the App Store and Google Play". Its main button opens the web version (livami.expo.app), with how to add it to a phone's home screen; "Coming soon to Google Play" stays until the Play release.
+
+## Readings: dates and rereads (PO, 16 Dec 2026)
+
+Each time a reader finishes a story is a **reading** (`readings`), with when they started and finished it, so rereads count and the year-in-reading summary knows what was read when. A reading is recorded when a library entry becomes Finished. Its date is today only when we see the reader finish (an entry going from another status to Finished); a story added straight as Finished was read some time before, so its date is left unknown, and existing entries are filled the same way (dated only if they passed through Reading here). The first start date is used only for the first reading.
+
+On the story page, "My readings" lists them (first read, reread 1, …) with "Change dates", "Delete" and "I read it again" (finished today by default). Days are typed day first (14.12.2026) or as 2026-12-14; no date picker, which would need a new native build. A Goodreads import puts "Date Read" on the book's reading and adds the other times from "Read Count" (at most 20) undated. Readings are private and go with the library entry.
