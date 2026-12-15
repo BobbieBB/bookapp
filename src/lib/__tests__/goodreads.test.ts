@@ -1,11 +1,11 @@
-import { bareTitle, importGoodreads, looksLikeFanfic, parseCsv, parseGoodreadsExport, pickMatch, type GoodreadsBook } from '../goodreads';
+import { bareTitle, goodreadsDay, importGoodreads, looksLikeFanfic, parseCsv, parseGoodreadsExport, pickMatch, type GoodreadsBook } from '../goodreads';
 import type { BookResult } from '../sources';
 
 // Invented books only (no real readers' data). The header is Goodreads' export header.
 const HEADER =
   'Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies';
-const row = (title: string, author: string, isbn13: string, rating: number, shelf: string, review = '') =>
-  `1,"${title}",${author},,,="",="${isbn13}",${rating},4.1,Pub,Paperback,300,2020,2020,,2026/01/01,,,${shelf},"${review}",,,1,0`;
+const row = (title: string, author: string, isbn13: string, rating: number, shelf: string, review = '', dateRead = '', readCount = 1) =>
+  `1,"${title}",${author},,,="",="${isbn13}",${rating},4.1,Pub,Paperback,300,2020,2020,${dateRead},2026/01/01,,,${shelf},"${review}",,,${readCount},0`;
 
 describe('parseCsv', () => {
   it('keeps commas, line breaks and doubled quotes inside quoted fields', () => {
@@ -19,7 +19,8 @@ describe('parseCsv', () => {
 describe('parseGoodreadsExport', () => {
   const file = [
     HEADER,
-    row('The Lantern Keeper (Lanterns, #1)', 'Mira Vale', '9781234567897', 5, 'read', 'Loved it, truly.\nAgain.'),
+    row('The Lantern Keeper (Lanterns, #1)', 'Mira Vale', '9781234567897', 5, 'read', 'Loved it, truly.\nAgain.', '2024/03/15', 3),
+    row('Undated Harbour', 'Lio Brant', '', 0, 'read'),
     row('Paper Wings', 'Ivo Stern', '', 0, 'currently-reading'),
     row('Salt and Ember', 'Ana Dove', '', 3, 'to-read'),
     row('Never Mind', 'Some One', '', 0, 'did-not-finish'),
@@ -27,10 +28,18 @@ describe('parseGoodreadsExport', () => {
 
   it('reads the three shelves, the ISBN, whole stars (0 = none), without the series and without reviews', () => {
     expect(parseGoodreadsExport(file)).toEqual<GoodreadsBook[]>([
-      { title: 'The Lantern Keeper', author: 'Mira Vale', isbn: '9781234567897', shelf: 'read', rating: 5 },
+      { title: 'The Lantern Keeper', author: 'Mira Vale', isbn: '9781234567897', shelf: 'read', rating: 5, read: { on: '2024-03-15', times: 3 } },
+      { title: 'Undated Harbour', author: 'Lio Brant', isbn: null, shelf: 'read', rating: null, read: { on: null, times: 1 } },
       { title: 'Paper Wings', author: 'Ivo Stern', isbn: null, shelf: 'currently-reading', rating: null },
       { title: 'Salt and Ember', author: 'Ana Dove', isbn: null, shelf: 'to-read', rating: 3 },
     ]);
+  });
+
+  it('reads Goodreads days, and nothing that is not a real day', () => {
+    expect(goodreadsDay('2024/3/5')).toBe('2024-03-05');
+    expect(goodreadsDay('2023/02/30')).toBeNull();
+    expect(goodreadsDay('')).toBeNull();
+    expect(goodreadsDay('15.03.2024')).toBeNull();
   });
 
   it('refuses a file that is not a Goodreads export', () => {
