@@ -259,6 +259,7 @@ export default function Profile() {
         </Card>
 
         <Card>
+          <Button variant="link" title={t('year.link')} onPress={() => router.push('/year')} />
           <Button variant="link" title={t('goodreads.link')} onPress={() => router.push('/import-goodreads')} />
           <Button variant="link" title={t('safety.feedbackTitle')} onPress={() => router.push('/feedback')} />
           <Button variant="link" title={t('safety.blockedTitle')} onPress={() => router.push('/blocked')} />

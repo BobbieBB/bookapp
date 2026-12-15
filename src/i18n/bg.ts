@@ -18,6 +18,7 @@ import * as moderation from './messages/moderation';
 import * as legal from './messages/legal';
 import * as goodreads from './messages/goodreads';
 import * as readings from './messages/readings';
+import * as year from './messages/year';
 import type { Message } from './types';
 
-export const bg: Record<MessageKey, Message> = { ...common.bg, ...auth.bg, ...home.bg, ...library.bg, ...add.bg, ...profile.bg, ...story.bg, ...room.bg, ...discover.bg, ...safety.bg, ...finishing.bg, ...notifications.bg, ...covers.bg, ...account.bg, ...admin.bg, ...moderation.bg, ...legal.bg, ...goodreads.bg, ...readings.bg };
+export const bg: Record<MessageKey, Message> = { ...common.bg, ...auth.bg, ...home.bg, ...library.bg, ...add.bg, ...profile.bg, ...story.bg, ...room.bg, ...discover.bg, ...safety.bg, ...finishing.bg, ...notifications.bg, ...covers.bg, ...account.bg, ...admin.bg, ...moderation.bg, ...legal.bg, ...goodreads.bg, ...readings.bg, ...year.bg };
