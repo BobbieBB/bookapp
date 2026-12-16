@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import { Button, Card, ErrorText, T } from '@/components/ui';
 import { useT } from '@/i18n';
 import { track } from '@/lib/analytics';
-import { myCoverUrl, myCoverUrls, removeCover, uploadCover } from '@/lib/covers';
+import { myCoverUrl, myCoverUrls, removeCover, removeCoverForEveryone, setCoverForEveryone, uploadCover } from '@/lib/covers';
 import { space, useTheme } from '@/theme';
 
 const COVER_WIDTH = 1200;
@@ -170,13 +170,33 @@ export function CoverActions({
   cover,
   open,
   onClose,
+  everyone,
 }: {
   cover: ReturnType<typeof useCustomCover>;
   open: boolean;
   onClose: () => void;
+  /** Admins on a book's page (PO, 4 Dec 2026): put their cover in place for every reader, or take it away. */
+  everyone?: { storyId: string; coverUrl: string | null | undefined; onChanged: () => void };
 }) {
   const t = useT();
   const hasCover = !!cover.url;
+  const [sharing, setSharing] = useState(false);
+  const [shareError, setShareError] = useState('');
+  const sharedCover = !!everyone?.coverUrl?.startsWith('livami-cover:');
+
+  async function forEveryone(action: () => Promise<void>) {
+    setSharing(true);
+    setShareError('');
+    try {
+      await action();
+      everyone?.onChanged();
+      onClose();
+    } catch {
+      setShareError(t('covers.everyoneFailed'));
+    } finally {
+      setSharing(false);
+    }
+  }
 
   return (
     <View style={{ gap: space.s }}>
@@ -202,10 +222,26 @@ export function CoverActions({
               }}
             />
           ) : null}
+          {everyone && hasCover ? (
+            <Button
+              variant="secondary"
+              title={t('covers.everyone')}
+              loading={sharing}
+              onPress={() => forEveryone(() => setCoverForEveryone(everyone.storyId, cover.url!, everyone.coverUrl))}
+            />
+          ) : null}
+          {everyone && sharedCover ? (
+            <Button
+              variant="link"
+              title={t('covers.everyoneRemove')}
+              loading={sharing}
+              onPress={() => forEveryone(() => removeCoverForEveryone(everyone.storyId, everyone.coverUrl))}
+            />
+          ) : null}
           <Button variant="link" title={t('covers.cancel')} onPress={onClose} />
         </Card>
       ) : null}
-      <ErrorText>{cover.error}</ErrorText>
+      <ErrorText>{cover.error || shareError}</ErrorText>
     </View>
   );
 }

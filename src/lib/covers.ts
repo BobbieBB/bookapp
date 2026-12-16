@@ -139,3 +139,50 @@ export async function removeCover(storyId: string) {
   const { error } = await supabase.from('custom_covers').delete().eq('story_id', storyId);
   if (error) throw error;
 }
+
+// Covers for everyone (docs/DECISIONS.md, "Covers for everyone"): an admin's choice for a book, in the public
+// "public-covers" bucket. stories.cover_url holds "livami-cover:<file>", turned into the public link here.
+const PUBLIC_BUCKET = 'public-covers';
+const PUBLIC_PREFIX = 'livami-cover:';
+
+/** The link to show for a story's cover_url: Open Library / Google Books as stored, an admin's cover resolved. */
+export function coverSrc(coverUrl: string | null | undefined): string | null {
+  if (!coverUrl) return null;
+  if (!coverUrl.startsWith(PUBLIC_PREFIX)) return coverUrl;
+  return supabase.storage.from(PUBLIC_BUCKET).getPublicUrl(coverUrl.slice(PUBLIC_PREFIX.length)).data.publicUrl;
+}
+
+/**
+ * Admins: makes the image at `imageUrl` (the admin's own cover, already checked and resized when it was chosen) the
+ * cover every reader sees for this book. The previous cover-for-everyone file, if any, is removed.
+ */
+export async function setCoverForEveryone(storyId: string, imageUrl: string, currentCoverUrl: string | null | undefined) {
+  const response = await fetch(imageUrl);
+  if (!response.ok) throw new Error(`Could not read the cover (${response.status}).`);
+  const contentType = (response.headers.get('content-type') ?? '').split(';')[0].trim();
+  const ext = TYPES[contentType];
+  if (!ext) throw new Error('A cover must be a JPEG, PNG or WebP image.');
+  const bytes = await response.arrayBuffer();
+  const file = `${storyId}-${Date.now().toString(36)}.${ext}`;
+  const { error: uploadError } = await supabase.storage.from(PUBLIC_BUCKET).upload(file, bytes, { contentType });
+  if (uploadError) throw uploadError;
+  const { error } = await supabase.rpc('set_public_cover', { p_story: storyId, p_file: file });
+  if (error) {
+    await supabase.storage.from(PUBLIC_BUCKET).remove([file]);
+    throw error;
+  }
+  await removePublicFile(currentCoverUrl);
+}
+
+/** Admins: the book goes back to its typographic cover for everyone. */
+export async function removeCoverForEveryone(storyId: string, currentCoverUrl: string | null | undefined) {
+  const { error } = await supabase.rpc('set_public_cover', { p_story: storyId, p_file: null });
+  if (error) throw error;
+  await removePublicFile(currentCoverUrl);
+}
+
+async function removePublicFile(coverUrl: string | null | undefined) {
+  if (!coverUrl?.startsWith(PUBLIC_PREFIX)) return;
+  const { error } = await supabase.storage.from(PUBLIC_BUCKET).remove([coverUrl.slice(PUBLIC_PREFIX.length)]);
+  if (error) console.warn('Could not remove the previous cover file', error.message); // only unused storage
+}
