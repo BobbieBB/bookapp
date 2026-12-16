@@ -860,3 +860,9 @@ A published book added by hand has no cover for anyone, and a reader's own cover
 ## The site points iPhone readers to the web version (PO, 14 Dec 2026)
 
 The App Store is not in sight (Apple's enrolment is stuck), so livami.app no longer says "Coming soon to the App Store and Google Play". Its main button opens the web version (livami.expo.app), with how to add it to a phone's home screen; "Coming soon to Google Play" stays until the Play release.
+
+## Reading journal: notes and quotes (PO, 16 Dec 2026)
+
+Readers asked for somewhere to keep quotes; the journal also holds notes. On a story in your library, "My journal" (under the discussions) keeps notes and quotes, each for a chapter (or part, act) or for the whole story, with an optional page for a quote. A new entry is about the chapter being read (the one after the last finished), or the whole story once it is finished; the reader can change it. Entries are grouped by chapter, the whole story last; quotes show in the serif italic.
+
+They are **private**: only their author reads or changes them, admins included (`journal_entries` policies), and an entry can only be written about a story in your library. They go with the account. Sharing a quote with readers who reached its chapter is a later step: shared text has to be reportable and moderated like comments. Next: start/finish dates with rereads, then a year-in-reading summary.
