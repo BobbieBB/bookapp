@@ -856,3 +856,7 @@ livami.app/s/<id> only offered "Open in Livami" (livami://), which on an iPhone 
 ## Covers for everyone (PO, 4 Dec 2026)
 
 A published book added by hand has no cover for anyone, and a reader's own cover stays private. Admins can now give a **book** a cover every reader sees: on the book's page, pencil → choose their own cover as usual → "Admin: use this cover for everyone" (and "Admin: remove the cover for everyone"). The file goes to the public Storage bucket `public-covers` (admins only can add or remove files, named `<story id>-<suffix>.jpg|png|webp`); `set_public_cover(story, file)` (admins only, books only) stores `livami-cover:<file>` in `stories.cover_url`, and the app turns it into the bucket's public link. Never for fics: their art is someone else's (fanart). Use the publisher's cover of the edition, as Open Library and Google Books do.
+
+## The site points iPhone readers to the web version (PO, 14 Dec 2026)
+
+The App Store is not in sight (Apple's enrolment is stuck), so livami.app no longer says "Coming soon to the App Store and Google Play". Its main button opens the web version (livami.expo.app), with how to add it to a phone's home screen; "Coming soon to Google Play" stays until the Play release.
