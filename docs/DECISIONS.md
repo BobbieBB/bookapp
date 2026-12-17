@@ -860,3 +860,7 @@ A published book added by hand has no cover for anyone, and a reader's own cover
 ## The site points iPhone readers to the web version (PO, 14 Dec 2026)
 
 The App Store is not in sight (Apple's enrolment is stuck), so livami.app no longer says "Coming soon to the App Store and Google Play". Its main button opens the web version (livami.expo.app), with how to add it to a phone's home screen; "Coming soon to Google Play" stays until the Play release.
+
+## Livami on Google Play (PO, 17 Dec 2026)
+
+Livami is live on Google Play (app.livami) since 17 Dec 2026. livami.app's main button is now "Get it on Google Play", with "Open in your browser" beside it for iPhone and computers; the shared-story page mentions Google Play too. No App Store promise until Apple's account is approved.
