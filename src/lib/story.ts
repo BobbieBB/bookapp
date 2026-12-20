@@ -74,6 +74,9 @@ export type StoryDetails = Story &
   ProgressStory & {
     language: 'en' | 'bg' | null;
     cover_url: string | null;
+    /** Where a book's details came from; a Biblioman edition shows its credit (docs/DECISIONS.md "Biblioman"). */
+    source?: string;
+    source_id?: string | null;
     content_rating: string | null;
     warnings: string[];
     is_hidden: boolean; // only its creator and admins still see a hidden story
@@ -83,7 +86,7 @@ export type MyEntry = Pick<LibraryEntry, 'status' | 'is_favourite' | 'progress_s
 
 const DETAILS =
   'id, kind, title, author_name, fandoms, ships, has_chapters, section_label, published_sections, total_sections, page_count, ' +
-  'status, source_url, language, cover_url, content_rating, warnings, completed_at, is_hidden';
+  'status, source_url, source, source_id, language, cover_url, content_rating, warnings, completed_at, is_hidden';
 
 /**
  * A story this reader can't see: hidden by its author or by moderators, deleted, or a link with no such story

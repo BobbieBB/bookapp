@@ -17,7 +17,8 @@ import * as admin from './messages/admin';
 import * as moderation from './messages/moderation';
 import * as legal from './messages/legal';
 import * as goodreads from './messages/goodreads';
+import * as biblioman from './messages/biblioman';
 
-export const en = { ...common.en, ...auth.en, ...home.en, ...library.en, ...add.en, ...profile.en, ...story.en, ...room.en, ...discover.en, ...safety.en, ...finishing.en, ...notifications.en, ...covers.en, ...account.en, ...admin.en, ...moderation.en, ...legal.en, ...goodreads.en };
+export const en = { ...common.en, ...auth.en, ...home.en, ...library.en, ...add.en, ...profile.en, ...story.en, ...room.en, ...discover.en, ...safety.en, ...finishing.en, ...notifications.en, ...covers.en, ...account.en, ...admin.en, ...moderation.en, ...legal.en, ...goodreads.en, ...biblioman.en };
 
 export type MessageKey = keyof typeof en;

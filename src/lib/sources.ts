@@ -2,10 +2,11 @@
 // docs/DECISIONS.md): an AO3 link is only normalised and looked up in our own database.
 // Books come from Open Library's public search API and, through our own server (the google-books
 // Edge Function, which holds the key), from Google Books (PO, 19 Nov 2026: Google has far more
-// Bulgarian editions; Open Library more English ones).
+// Bulgarian editions; Open Library more English ones), and from Biblioman (PO, 20 Dec 2026: the Bulgarian
+// catalogue, by permission; its terms are in docs/DECISIONS.md, "Biblioman").
 
 import { Platform } from 'react-native';
-import { APP_NAME, APP_VERSION, googleBooksEnabled, openLibraryUrl, PROJECT_URL } from './config';
+import { APP_NAME, APP_VERSION, bibliomanEnabled, googleBooksEnabled, openLibraryUrl, PROJECT_URL } from './config';
 import type { BookLanguage } from './stories';
 import { supabase } from './supabase';
 
@@ -37,16 +38,18 @@ export function isbnOf(input: string): string | null {
   return /^(?:\d{9}[\dXx]|\d{13})$/.test(digits) ? digits.toUpperCase() : null;
 }
 
-export type BookSource = 'open_library' | 'google_books';
+export type BookSource = 'open_library' | 'google_books' | 'biblioman';
 
 export type BookResult = {
-  key: string; // Open Library work id ("/works/OL123W") or Google Books volume id
+  key: string; // Open Library work id ("/works/OL123W"), Google Books volume id or Biblioman book id
   source: BookSource;
   title: string;
   author: string;
   year: number | null;
   pages: number | null;
   coverUrl: string | null;
+  /** Biblioman knows the publisher: it tells one Bulgarian edition from another. */
+  publisher?: string | null;
 };
 
 type OpenLibraryDoc = {
@@ -115,25 +118,70 @@ export async function searchGoogleBooks(query: string): Promise<BookResult[]> {
   }
 }
 
+const BIBLIOMAN_TIMEOUT_MS = 6000;
+
+/** Biblioman only has Bulgarian editions: ask it for Cyrillic text and ISBNs, and spare it anything else. */
+export const asksBiblioman = (query: string) => guessLanguage(query) === 'bg' || isbnOf(query) !== null;
+
+/** Search Biblioman through our biblioman Edge Function, which keeps to Biblioman's request budget. */
+export async function searchBiblioman(query: string): Promise<BookResult[]> {
+  if (!bibliomanEnabled() || !asksBiblioman(query)) return [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Biblioman search timed out')), BIBLIOMAN_TIMEOUT_MS);
+  });
+  try {
+    const call = supabase.functions.invoke<{ books?: BookResult[] }>('biblioman', { body: { q: query.trim() } });
+    const { data, error } = await Promise.race([call, timeout]);
+    if (error) throw error;
+    return (data?.books ?? [])
+      .filter((b) => b.key && b.title && b.author)
+      .map((b) => ({ ...b, source: 'biblioman' as const, coverUrl: null }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * After a Biblioman edition is added: the function copies its cover to our side, once (Biblioman asked that readers'
+ * phones don't load their server). If its request budget is used up, it tries once more a few seconds later; a book
+ * without a cover just shows its typographic one.
+ */
+export async function keepBibliomanCover(storyId: string, wait = 4000): Promise<void> {
+  if (!bibliomanEnabled()) return;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { data, error } = await supabase.functions.invoke<{ cover_url?: string | null; busy?: boolean }>('biblioman', {
+      body: { cover: storyId },
+    });
+    if (error || !data?.busy) return;
+    await sleep(wait);
+  }
+}
+
 const MAX_RESULTS = 12;
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]/g, '');
 const sameBook = (b: BookResult) => `${norm(b.title)}|${norm(b.author.split(',')[0])}`;
 
 /**
- * Both sources at once. Cyrillic text lists Google's results first (it knows far more Bulgarian
- * editions), anything else Open Library's. The same title by the same author is shown once, from the
- * source listed first. One source failing is fine; only both failing is an error.
+ * All sources at once. Cyrillic text lists Biblioman's results first (the Bulgarian catalogue), then Google's (it
+ * knows far more Bulgarian editions than Open Library), anything else Open Library's, then Google's, then
+ * Biblioman's. The same title by the same author is shown once, from the source listed first. A source failing is
+ * fine; only all of them failing is an error.
  */
 export async function searchBooks(
   query: string,
   signal?: AbortSignal,
   google: (query: string) => Promise<BookResult[]> = searchGoogleBooks,
+  biblioman: (query: string) => Promise<BookResult[]> = searchBiblioman,
 ): Promise<BookResult[]> {
-  const [ol, gb] = await Promise.allSettled([searchOpenLibrary(query, signal), google(query)]);
-  if (ol.status === 'rejected' && gb.status === 'rejected') throw ol.reason;
+  const [ol, gb, bm] = await Promise.allSettled([searchOpenLibrary(query, signal), google(query), biblioman(query)]);
+  if (ol.status === 'rejected' && gb.status === 'rejected' && bm.status === 'rejected') throw ol.reason;
   const fromOl = ol.status === 'fulfilled' ? ol.value : [];
   const fromGb = gb.status === 'fulfilled' ? gb.value : [];
-  const ordered = guessLanguage(query) === 'bg' ? [...fromGb, ...fromOl] : [...fromOl, ...fromGb];
+  const fromBm = bm.status === 'fulfilled' ? bm.value : [];
+  const ordered = guessLanguage(query) === 'bg' ? [...fromBm, ...fromGb, ...fromOl] : [...fromOl, ...fromGb, ...fromBm];
   const seen = new Set<string>();
   return ordered
     .filter((b) => {

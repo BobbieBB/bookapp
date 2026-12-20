@@ -864,3 +864,16 @@ The App Store is not in sight (Apple's enrolment is stuck), so livami.app no lon
 ## Livami on Google Play (PO, 17 Dec 2026)
 
 Livami is live on Google Play (app.livami) since 17 Dec 2026. livami.app's main button is now "Get it on Google Play", with "Open in your browser" beside it for iPhone and computers; the shared-story page mentions Google Play too. No App Store promise until Apple's account is approved.
+
+## Biblioman (PO, 20 Dec 2026)
+
+Biblioman (biblioman.chitanka.info), the Bulgarian book catalogue, let us use its data (9 Dec) and on 20 Dec told us how: JSON by adding `.json` to an address; at most 3-4 requests per 10 seconds; `please` in the query string passes their Cloudflare bot check (their own instruction); keep covers on our side so we don't load their server; credit "Данни: Библиоман" with a link to the edition. Chapters there are free text, so the reader still gives the chapter count. A daily dump of their database exists, for when search volume outgrows the request budget.
+
+How we keep to it:
+- The app never calls Biblioman. The `biblioman` Edge Function does, with a User-Agent saying who we are, and only for Cyrillic text or an ISBN (Biblioman has Bulgarian editions only). A Goodreads import never asks Biblioman: it would use up the budget readers need.
+- **Budget:** one shared budget for all readers, 3 requests per 10 seconds (`biblioman_take_slot`, under an advisory lock). When it's used up, the search shows the other sources' results and says nothing.
+- **Cache:** each search's answer is kept for a week (`biblioman_cache`), so many readers searching the same title cost Biblioman one request.
+- **Covers:** search results show no Biblioman cover. When a reader adds a Biblioman edition, the function copies its 300px cover once into the public-covers bucket (`<story id>-bm.<ext>`, `livami-cover:` like an admin cover). If the budget is used up it tries once more a few seconds later; otherwise the book keeps its typographic cover.
+- **Credit:** "Данни: Библиоман" / "Data: Biblioman", linking to the edition, on the confirm step and on the story page of every Biblioman book.
+
+A Biblioman edition is always Bulgarian (source_id `<id>#bg`; the language choice is hidden). Search order: for Cyrillic text Biblioman, then Google Books, then Open Library; the same title by the same author is shown once, from the first. The privacy policy says the search text goes to Biblioman from our server only.

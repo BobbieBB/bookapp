@@ -23,3 +23,5 @@ export const openLibraryUrl = () => process.env.EXPO_PUBLIC_OPEN_LIBRARY_URL ?? 
 
 /** Google Books search (through our google-books Edge Function); tests turn it off with 'off'. */
 export const googleBooksEnabled = () => process.env.EXPO_PUBLIC_GOOGLE_BOOKS !== 'off';
+/** Biblioman's Bulgarian editions, through our biblioman Edge Function (off in tests: no Edge Functions there). */
+export const bibliomanEnabled = () => process.env.EXPO_PUBLIC_BIBLIOMAN !== 'off';

@@ -1,0 +1,92 @@
+import { bibliomanLink } from '../../components/BibliomanCredit';
+import {
+  bookUrl,
+  cacheKey,
+  cleanQuery,
+  coverFileName,
+  coverOf,
+  extensionOf,
+  mapResults,
+  searchUrl,
+} from '../../../supabase/functions/biblioman/biblioman';
+
+// The biblioman Edge Function's own logic (docs/DECISIONS.md "Biblioman"). The Deno entry point only adds the
+// request budget, the cache and the network. Invented books only.
+
+describe('addresses', () => {
+  it('searches text, and an ISBN as an ISBN, always with "please" (their bot check)', () => {
+    expect(searchUrl('Измислена книга')).toBe(
+      'https://biblioman.chitanka.info/books.json?q=%D0%98%D0%B7%D0%BC%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B0+%D0%BA%D0%BD%D0%B8%D0%B3%D0%B0&please',
+    );
+    expect(searchUrl('978-954-0-12345-6')).toBe('https://biblioman.chitanka.info/books.json?q=isbn%3A9789540123456&please');
+  });
+
+  it('one edition, only from a Biblioman source_id', () => {
+    expect(bookUrl('24660#bg')).toBe('https://biblioman.chitanka.info/books/24660.json?please');
+    expect(bookUrl('24660#en')).toBeNull();
+    expect(bookUrl('../x#bg')).toBeNull();
+  });
+
+  it('the same search, whatever its case', () => {
+    expect(cacheKey('Измислена')).toBe(cacheKey('измислена'));
+    expect(cleanQuery('  Из   мислена ')).toBe('Из мислена');
+    expect(cleanQuery('аб')).toBeNull();
+  });
+
+  it('credits an edition with a link to it', () => {
+    expect(bibliomanLink('24660#bg')).toBe('https://biblioman.chitanka.info/books/24660');
+    expect(bibliomanLink('24660')).toBe('https://biblioman.chitanka.info/books/24660');
+    expect(bibliomanLink('javascript:x')).toBeNull();
+  });
+});
+
+describe('mapResults', () => {
+  it('maps editions, without Biblioman cover links, and drops ones without a title or an author', () => {
+    const body = {
+      results: [
+        {
+          id: 101,
+          title: ' Измислена книга ',
+          author: 'Измислен Автор',
+          publisher: 'Измислено издателство',
+          publishingYear: '1987',
+          pageCount: '312',
+          urls: { coverSmall: 'https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.jpg' },
+        },
+        { id: 102, title: 'Без автор', author: '' },
+        { id: 103, title: 'Странна година', author: 'Някой', publishingYear: 'около 1900', pageCount: null },
+      ],
+    };
+    expect(mapResults(body)).toEqual([
+      {
+        key: '101',
+        source: 'biblioman',
+        title: 'Измислена книга',
+        author: 'Измислен Автор',
+        year: 1987,
+        pages: 312,
+        coverUrl: null,
+        publisher: 'Измислено издателство',
+      },
+      { key: '103', source: 'biblioman', title: 'Странна година', author: 'Някой', year: null, pages: null, coverUrl: null, publisher: null },
+    ]);
+    expect(mapResults(null)).toEqual([]);
+    expect(mapResults({ results: Array.from({ length: 30 }, (_, i) => ({ id: i + 1, title: 'Т', author: 'А' })) })).toHaveLength(10);
+  });
+});
+
+describe('covers', () => {
+  it('takes the 300px cover, on Biblioman only', () => {
+    expect(coverOf({ urls: { coverSmall: '/thumb/covers/0/1/0/1/101-x.300.jpg' } })).toBe(
+      'https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.jpg',
+    );
+    expect(coverOf({ urls: { coverSmall: 'https://elsewhere.example/a.jpg' } })).toBeNull();
+    expect(coverOf({ urls: { coverSmall: null, cover: null } })).toBeNull();
+  });
+
+  it('keeps JPEG, PNG and WebP, named for the story', () => {
+    expect(extensionOf('image/jpeg; charset=binary')).toBe('jpg');
+    expect(extensionOf('text/html')).toBeNull();
+    expect(coverFileName('00000000-0000-0000-0000-000000000001', 'jpg')).toBe('00000000-0000-0000-0000-000000000001-bm.jpg');
+  });
+});
