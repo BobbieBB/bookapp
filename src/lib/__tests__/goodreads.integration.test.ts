@@ -29,7 +29,7 @@ const result = (title: string, author: string): BookResult => ({
 });
 
 it('adds matched books with their status and stars, skips ones already there, lists the rest', async () => {
-  const lantern: GoodreadsBook = { title: `Lantern ${run}`, author: 'Mira Vale', isbn: null, shelf: 'read', rating: 4 };
+  const lantern: GoodreadsBook = { title: `Lantern ${run}`, author: 'Mira Vale', isbn: null, shelf: 'read', rating: 4, read: { on: '2024-03-15', times: 2 } };
   const wings: GoodreadsBook = { title: `Wings of Paper ${run}`, author: 'Ivo Stern', isbn: null, shelf: 'to-read', rating: null };
   const missing: GoodreadsBook = { title: `Nowhere ${run}`, author: 'No One', isbn: null, shelf: 'read', rating: 5 };
   const search = async (q: string) =>
@@ -56,6 +56,9 @@ it('adds matched books with their status and stars, skips ones already there, li
   );
   const { data: ratings } = await supabase.from('ratings').select('rating').eq('user_id', me).throwOnError();
   expect(ratings?.map((r) => Number(r.rating))).toEqual([4]);
+  // Read twice, last on 15 March 2024 (Goodreads's "Date Read"): one dated reading, one not.
+  const { data: readings } = await supabase.from('readings').select('finished_on').eq('user_id', me).throwOnError();
+  expect(readings?.map((r) => r.finished_on).sort()).toEqual(['2024-03-15', null]);
 
   // Again: nothing doubles.
   const again = await importGoodreads(me, [lantern], { search, pauseMs: 0 });

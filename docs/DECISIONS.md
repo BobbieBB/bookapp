@@ -861,6 +861,18 @@ A published book added by hand has no cover for anyone, and a reader's own cover
 
 The App Store is not in sight (Apple's enrolment is stuck), so livami.app no longer says "Coming soon to the App Store and Google Play". Its main button opens the web version (livami.expo.app), with how to add it to a phone's home screen; "Coming soon to Google Play" stays until the Play release.
 
+## Readings: dates and rereads (PO, 16 Dec 2026)
+
+Each time a reader finishes a story is a **reading** (`readings`), with when they started and finished it, so rereads count and the year-in-reading summary knows what was read when. A reading is recorded when a library entry becomes Finished. Its date is today only when we see the reader finish (an entry going from another status to Finished); a story added straight as Finished was read some time before, so its date is left unknown, and existing entries are filled the same way (dated only if they passed through Reading here). The first start date is used only for the first reading.
+
+On the story page, "My readings" lists them (first read, reread 1, …) with "Change dates", "Delete" and "I read it again" (finished today by default). Days are typed day first (14.12.2026) or as 2026-12-14; no date picker, which would need a new native build. A Goodreads import puts "Date Read" on the book's reading and adds the other times from "Read Count" (at most 20) undated. Readings are private and go with the library entry.
+
+## Reading journal: notes and quotes (PO, 16 Dec 2026)
+
+Readers asked for somewhere to keep quotes; the journal also holds notes. On a story in your library, "My journal" (under the discussions) keeps notes and quotes, each for a chapter (or part, act) or for the whole story, with an optional page for a quote. A new entry is about the chapter being read (the one after the last finished), or the whole story once it is finished; the reader can change it. Entries are grouped by chapter, the whole story last; quotes show in the serif italic.
+
+They are **private**: only their author reads or changes them, admins included (`journal_entries` policies), and an entry can only be written about a story in your library. They go with the account. Sharing a quote with readers who reached its chapter is a later step: shared text has to be reportable and moderated like comments. Next: start/finish dates with rereads, then a year-in-reading summary.
+
 ## Livami on Google Play (PO, 17 Dec 2026)
 
 Livami is live on Google Play (app.livami) since 17 Dec 2026. livami.app's main button is now "Get it on Google Play", with "Open in your browser" beside it for iPhone and computers; the shared-story page mentions Google Play too. No App Store promise until Apple's account is approved.

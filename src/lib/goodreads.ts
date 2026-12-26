@@ -24,6 +24,8 @@ export type GoodreadsBook = {
   shelf: GoodreadsShelf;
   /** 1–5, or null when not rated (Goodreads writes 0). */
   rating: number | null;
+  /** On the read shelf: the day it was last read ("Date Read", YYYY-MM-DD; null if not given) and how many times. */
+  read?: { on: string | null; times: number };
   /** A fic shelved on Goodreads: never imported (fanfiction authors' wishes, docs/DECISIONS.md). */
   fanfic?: true;
 };
@@ -109,6 +111,8 @@ export function parseGoodreadsExport(text: string): GoodreadsBook[] {
   const rating = col('My Rating');
   const publisher = col('Publisher');
   const shelves = col('Bookshelves');
+  const dateRead = col('Date Read');
+  const readCount = col('Read Count');
   const books: GoodreadsBook[] = [];
   for (const r of rows) {
     const s = r[shelf]?.trim() as GoodreadsShelf;
@@ -123,10 +127,26 @@ export function parseGoodreadsExport(text: string): GoodreadsBook[] {
       isbn: cleanIsbn(r[isbn13]) ?? cleanIsbn(r[isbn10]),
       shelf: s,
       rating: Number.isInteger(stars) && stars >= 1 && stars <= 5 ? stars : null,
+      ...(s === 'read' ? { read: { on: goodreadsDay(r[dateRead]), times: readTimes(r[readCount]) } } : {}),
       ...(looksLikeFanfic(r[publisher] ?? '', r[shelves] ?? '') ? { fanfic: true as const } : {}),
     });
   }
   return books;
+}
+
+/** Goodreads writes days as 2024/03/15. */
+export function goodreadsDay(value: string | undefined): string | null {
+  const m = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec((value ?? '').trim());
+  if (!m) return null;
+  const day = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  const d = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== day || Number(m[1]) < 1900 ? null : day;
+}
+
+/** "Read Count": at least once (it is on the read shelf), at most 20 (a typo shouldn't make 300 readings). */
+function readTimes(value: string | undefined): number {
+  const n = Number((value ?? '').trim());
+  return Number.isInteger(n) && n > 1 ? Math.min(n, 20) : 1;
 }
 
 const surname = (name: string) => normalise(name.split(',')[0]).split(' ').pop() ?? '';
@@ -187,6 +207,20 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** An import searches hundreds of titles: it leaves Biblioman's shared request budget to readers searching by hand. */
 const spareBiblioman = async (): Promise<BookResult[]> => [];
 
+/**
+ * Adding a book as Finished records one reading with no date (docs/DECISIONS.md, "Readings: dates and rereads"):
+ * give it Goodreads's "Date Read", and add the other times it was read, undated.
+ */
+async function importReadings(storyId: string, read: { on: string | null; times: number }) {
+  if (read.on) await supabase.from('readings').update({ finished_on: read.on }).eq('story_id', storyId).is('finished_on', null).throwOnError();
+  if (read.times > 1) {
+    await supabase
+      .from('readings')
+      .insert(Array.from({ length: read.times - 1 }, () => ({ story_id: storyId })))
+      .throwOnError();
+  }
+}
+
 /** One book after another into the reader's library. */
 export async function importGoodreads(userId: string, books: GoodreadsBook[], options: ImportOptions = {}): Promise<ImportResult> {
   const { onProgress, shouldStop, pauseMs = 400, search = (q: string) => searchBooks(q, undefined, undefined, spareBiblioman) } = options;
@@ -243,6 +277,7 @@ export async function importGoodreads(userId: string, books: GoodreadsBook[], op
         } else {
           await addToLibrary(story.id, SHELF_STATUS[book.shelf]);
           if (book.rating) await rateBook(story.id, book.rating);
+          if (book.read) await importReadings(story.id, book.read);
           result.added.push(book);
           mine.push({ title: story.title, author: story.author_name });
         }
