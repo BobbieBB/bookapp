@@ -866,3 +866,7 @@ The App Store is not in sight (Apple's enrolment is stuck), so livami.app no lon
 Readers asked for somewhere to keep quotes; the journal also holds notes. On a story in your library, "My journal" (under the discussions) keeps notes and quotes, each for a chapter (or part, act) or for the whole story, with an optional page for a quote. A new entry is about the chapter being read (the one after the last finished), or the whole story once it is finished; the reader can change it. Entries are grouped by chapter, the whole story last; quotes show in the serif italic.
 
 They are **private**: only their author reads or changes them, admins included (`journal_entries` policies), and an entry can only be written about a story in your library. They go with the account. Sharing a quote with readers who reached its chapter is a later step: shared text has to be reportable and moderated like comments. Next: start/finish dates with rereads, then a year-in-reading summary.
+
+## Livami on Google Play (PO, 17 Dec 2026)
+
+Livami is live on Google Play (app.livami) since 17 Dec 2026. livami.app's main button is now "Get it on Google Play", with "Open in your browser" beside it for iPhone and computers; the shared-story page mentions Google Play too. No App Store promise until Apple's account is approved.
