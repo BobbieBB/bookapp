@@ -73,3 +73,11 @@ export function mapVolumes(body: unknown): GoogleBook[] {
       };
     });
 }
+
+/**
+ * Web pages that may call this function from a browser (CORS): the web app, its preview deployments
+ * (`eas deploy` without --prod gives https://livami--<id>.expo.app, used to test before release) and local dev.
+ */
+export function allowedOrigin(origin: string): boolean {
+  return origin === 'https://livami.expo.app' || origin === 'http://localhost:8081' || /^https:\/\/livami--[a-z0-9]{1,40}\.expo\.app$/.test(origin);
+}

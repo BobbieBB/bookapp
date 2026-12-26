@@ -2,17 +2,16 @@
 // itself: the API key stays here (secret GOOGLE_BOOKS_KEY), and Google sees our server, not the
 // reader's phone. Only the search text is sent; no account details. verify_jwt stays on (the default),
 // so only requests with a reader's session get in.
-import { cleanQuery, googleParams, mapVolumes } from './books.ts';
+import { allowedOrigin, cleanQuery, googleParams, mapVolumes } from './books.ts';
 
 const GOOGLE = 'https://www.googleapis.com/books/v1/volumes';
 
 // The web version (livami.expo.app, PO 27 Nov 2026) calls this from a browser, which first asks whether it may
-// (CORS). Only our own web origins get a yes; the apps aren't browsers and don't ask.
-const WEB_ORIGINS = new Set(['https://livami.expo.app', 'http://localhost:8081']);
+// (CORS). Only our own web origins get a yes (allowedOrigin, previews included); the apps aren't browsers and don't ask.
 
 function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('Origin') ?? '';
-  if (!WEB_ORIGINS.has(origin)) return {};
+  if (!allowedOrigin(origin)) return {};
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'POST, OPTIONS',

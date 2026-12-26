@@ -97,3 +97,11 @@ export const extensionOf = (contentType: string | null) => TYPES[(contentType ??
 
 /** A cover file's name in the public-covers bucket: "<story id>-bm.<ext>" (stories.cover_url's rule). */
 export const coverFileName = (storyId: string, ext: string) => `${storyId}-bm.${ext}`;
+
+/**
+ * Web pages that may call this function from a browser (CORS): the web app, its preview deployments
+ * (`eas deploy` without --prod gives https://livami--<id>.expo.app, used to test before release) and local dev.
+ */
+export function allowedOrigin(origin: string): boolean {
+  return origin === 'https://livami.expo.app' || origin === 'http://localhost:8081' || /^https:\/\/livami--[a-z0-9]{1,40}\.expo\.app$/.test(origin);
+}
