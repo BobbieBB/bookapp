@@ -893,3 +893,7 @@ How we keep to it:
 - **Credit:** "Данни: Библиоман" / "Data: Biblioman", linking to the edition, on the confirm step and on the story page of every Biblioman book.
 
 A Biblioman edition is always Bulgarian (source_id `<id>#bg`; the language choice is hidden). Search order: for Cyrillic text Biblioman, then Google Books, then Open Library; the same title by the same author is shown once, from the first. The privacy policy says the search text goes to Biblioman from our server only.
+
+## Preview web deployments can search (PO, 26 Dec 2026)
+
+The PO tests a release on a preview web deployment first (`npx expo export -p web && npx eas-cli deploy`, without `--prod`: https://livami--<id>.expo.app). The google-books and biblioman functions only answered browsers from livami.expo.app, so search found little there. They now also answer `https://livami--<id>.expo.app` (our project's own preview addresses) and still nobody else (`allowedOrigin`).

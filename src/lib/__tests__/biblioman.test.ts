@@ -1,5 +1,6 @@
 import { bibliomanLink } from '../../components/BibliomanCredit';
 import {
+  allowedOrigin,
   bookUrl,
   cacheKey,
   cleanQuery,
@@ -9,6 +10,7 @@ import {
   mapResults,
   searchUrl,
 } from '../../../supabase/functions/biblioman/biblioman';
+import { allowedOrigin as googleOrigin } from '../../../supabase/functions/google-books/books';
 
 // The biblioman Edge Function's own logic (docs/DECISIONS.md "Biblioman"). The Deno entry point only adds the
 // request budget, the cache and the network. Invented books only.
@@ -90,3 +92,14 @@ describe('covers', () => {
     expect(coverFileName('00000000-0000-0000-0000-000000000001', 'jpg')).toBe('00000000-0000-0000-0000-000000000001-bm.jpg');
   });
 });
+
+it('lets the web app, its preview deployments and local dev call the functions; nobody else', () => {
+  for (const ok of [allowedOrigin, googleOrigin]) {
+    expect(ok('https://livami.expo.app')).toBe(true);
+    expect(ok('https://livami--6memc3i1io.expo.app')).toBe(true);
+    expect(ok('http://localhost:8081')).toBe(true);
+    expect(ok('https://evil--livami.expo.app')).toBe(false);
+    expect(ok('https://livami--x.expo.app.evil.example')).toBe(false);
+  }
+});
+

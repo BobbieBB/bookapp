@@ -8,19 +8,16 @@
 //   { cover }  → { cover_url }      copy a Biblioman book's cover (story id) to our side, once
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { bookUrl, cacheKey, cleanQuery, coverFileName, coverOf, extensionOf, mapResults, searchUrl } from './biblioman.ts';
+import { allowedOrigin, bookUrl, cacheKey, cleanQuery, coverFileName, coverOf, extensionOf, mapResults, searchUrl } from './biblioman.ts';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
 // Biblioman asked to know who is calling; this is how they can reach us.
 const HEADERS = { 'User-Agent': 'Livami/1.0 (https://livami.app; support@livami.app)', Accept: 'application/json' };
 
-// The web version (livami.expo.app) calls this from a browser, which first asks whether it may (CORS).
-const WEB_ORIGINS = new Set(['https://livami.expo.app', 'http://localhost:8081']);
-
 function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get('Origin') ?? '';
-  if (!WEB_ORIGINS.has(origin)) return {};
+  if (!allowedOrigin(origin)) return {};
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
