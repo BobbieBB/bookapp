@@ -853,6 +853,10 @@ Home still shows first the kind read most recently (20 Nov 2026), but the second
 
 livami.app/s/<id> only offered "Open in Livami" (livami://), which on an iPhone or without the app goes nowhere, so the page seemed stuck (opened from Messenger). The page's main button now opens the story in the web version (livami.expo.app/story/<id>), with a smaller "I have the Android app: open it there" link. The web version recognises its own story links like the others, so a friend who signs up first is taken to the story afterwards.
 
+## Covers for everyone (PO, 4 Dec 2026)
+
+A published book added by hand has no cover for anyone, and a reader's own cover stays private. Admins can now give a **book** a cover every reader sees: on the book's page, pencil → choose their own cover as usual → "Admin: use this cover for everyone" (and "Admin: remove the cover for everyone"). The file goes to the public Storage bucket `public-covers` (admins only can add or remove files, named `<story id>-<suffix>.jpg|png|webp`); `set_public_cover(story, file)` (admins only, books only) stores `livami-cover:<file>` in `stories.cover_url`, and the app turns it into the bucket's public link. Never for fics: their art is someone else's (fanart). Use the publisher's cover of the edition, as Open Library and Google Books do.
+
 ## The site points iPhone readers to the web version (PO, 14 Dec 2026)
 
 The App Store is not in sight (Apple's enrolment is stuck), so livami.app no longer says "Coming soon to the App Store and Google Play". Its main button opens the web version (livami.expo.app), with how to add it to a phone's home screen; "Coming soon to Google Play" stays until the Play release.
@@ -866,3 +870,13 @@ On the story page, "My readings" lists them (first read, reread 1, …) with "Ch
 ## Year in reading (PO, 16 Dec 2026)
 
 Profile → "My year in reading" shows one card made to be screenshotted and posted: stories finished that year (books · fics), pages of the books whose page count we know, fic chapters, rereads, the busiest month, the most-read fandom, the longest book, the ones loved most (5 stars or favourite) and every cover. It counts readings by their finish date (docs: "Readings: dates and rereads"), so undated ones are in no year; the screen says how many and where to add their dates. January opens on last year, the rest of the year on this one; chips switch between years that have readings. "Share as text" shares a one-line summary with a link to livami.app. No new data: it is read with the reader's own session from their readings, ratings and favourites, and nobody else can see it.
+
+## Reading journal: notes and quotes (PO, 16 Dec 2026)
+
+Readers asked for somewhere to keep quotes; the journal also holds notes. On a story in your library, "My journal" (under the discussions) keeps notes and quotes, each for a chapter (or part, act) or for the whole story, with an optional page for a quote. A new entry is about the chapter being read (the one after the last finished), or the whole story once it is finished; the reader can change it. Entries are grouped by chapter, the whole story last; quotes show in the serif italic.
+
+They are **private**: only their author reads or changes them, admins included (`journal_entries` policies), and an entry can only be written about a story in your library. They go with the account. Sharing a quote with readers who reached its chapter is a later step: shared text has to be reportable and moderated like comments. Next: start/finish dates with rereads, then a year-in-reading summary.
+
+## Livami on Google Play (PO, 17 Dec 2026)
+
+Livami is live on Google Play (app.livami) since 17 Dec 2026. livami.app's main button is now "Get it on Google Play", with "Open in your browser" beside it for iPhone and computers; the shared-story page mentions Google Play too. No App Store promise until Apple's account is approved.

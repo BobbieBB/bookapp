@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
-import { forgetCoverLink } from '@/lib/covers';
+import { coverSrc, forgetCoverLink } from '@/lib/covers';
 import { coverColor, softShadow, useTheme } from '@/theme';
 
 // Rough glyph widths in em, measured on the phone (21 Nov): the italic title ~0.6, the bold spaced capitals ~0.85.
@@ -33,7 +33,8 @@ export function StoryCover({ story, customUrl, width }: { story: CoverStory; cus
   const size = { width, height, borderRadius: Math.max(8, Math.round(width / 7)), ...softShadow(th.mode, 'small') };
   const [failed, setFailed] = useState<string[]>([]);
   const custom = customUrl && !failed.includes(customUrl) ? customUrl : null;
-  const book = story.kind === 'book' && story.cover_url && !failed.includes(story.cover_url) ? story.cover_url : null;
+  const bookSrc = story.kind === 'book' ? coverSrc(story.cover_url) : null;
+  const book = bookSrc && !failed.includes(bookSrc) ? bookSrc : null;
 
   if (custom) {
     return (
