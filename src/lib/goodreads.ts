@@ -204,6 +204,9 @@ export type ImportOptions = {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** An import searches hundreds of titles: it leaves Biblioman's shared request budget to readers searching by hand. */
+const spareBiblioman = async (): Promise<BookResult[]> => [];
+
 /**
  * Adding a book as Finished records one reading with no date (docs/DECISIONS.md, "Readings: dates and rereads"):
  * give it Goodreads's "Date Read", and add the other times it was read, undated.
@@ -220,7 +223,7 @@ async function importReadings(storyId: string, read: { on: string | null; times:
 
 /** One book after another into the reader's library. */
 export async function importGoodreads(userId: string, books: GoodreadsBook[], options: ImportOptions = {}): Promise<ImportResult> {
-  const { onProgress, shouldStop, pauseMs = 400, search = (q: string) => searchBooks(q) } = options;
+  const { onProgress, shouldStop, pauseMs = 400, search = (q: string) => searchBooks(q, undefined, undefined, spareBiblioman) } = options;
   const result: ImportResult = { added: [], already: [], notFound: [], failed: [], fics: [] };
   // The reader's books, so one they already have (added by hand, or from another edition) isn't added twice.
   const own = books.some((b) => !b.fanfic)

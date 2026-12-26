@@ -5,6 +5,7 @@ import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, Sc
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChoiceList, Sheet } from '@/components/Sheet';
+import { BibliomanCredit } from '@/components/BibliomanCredit';
 import { ChapterSuggestions } from '@/components/ChapterSuggestions';
 import { Checkbox } from '@/components/TermsConsent';
 import { Button, Card, Chip, ErrorText, Field, T, Toggle } from '@/components/ui';
@@ -18,7 +19,7 @@ import { chaptersError, finishStory, setListened } from '@/lib/story';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useLookup } from '@/lib/useLookup';
-import { guessLanguage, isbnOf, normaliseAo3Link, searchBooks, searchDelay, type BookResult, type BookSource } from '@/lib/sources';
+import { guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBooks, searchDelay, type BookResult, type BookSource } from '@/lib/sources';
 import {
   AO3_RATINGS,
   AO3_WARNINGS,
@@ -318,7 +319,7 @@ function BookRow({ book, onPick }: { book: BookResult; onPick: (b: BookResult) =
       <View style={{ flex: 1, gap: 2 }}>
         <T v="h2" style={{ fontSize: 16 }} numberOfLines={2}>{book.title}</T>
         <T v="muted" numberOfLines={1}>
-          {[book.author, book.year, book.pages ? t('add.pages', { count: book.pages }) : null].filter(Boolean).join(' · ')}
+          {[book.author, book.publisher, book.year, book.pages ? t('add.pages', { count: book.pages }) : null].filter(Boolean).join(' · ')}
         </T>
       </View>
       {/* Sized by its label, never squeezed: "Добави" broke into two lines at a fixed width. */}
@@ -335,7 +336,10 @@ function BookRow({ book, onPick }: { book: BookResult; onPick: (b: BookResult) =
  */
 function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => void }) {
   const t = useT();
-  const [language, setLanguage] = useState<BookLanguage>(guessLanguage(book.title));
+  // A Biblioman edition is Bulgarian: there is nothing to choose.
+  const bulgarianOnly = book.source === 'biblioman';
+  const [chosen, setLanguage] = useState<BookLanguage>(guessLanguage(book.title));
+  const language: BookLanguage = bulgarianOnly ? 'bg' : chosen;
   const [chapters, setChapters] = useState('');
   const [split, setSplit] = useState<SplitKind>('chapter');
   const [status, setStatus] = useState<LibraryStatus>('currently_reading');
@@ -360,6 +364,8 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
       const story =
         existing ??
         (await createBook(book, split === 'pages' ? { pages: n } : { chapters: chapters.trim() ? n : null, label: split }, language));
+      // Copied to our side in the background (Biblioman's terms); the book is in the library either way.
+      if (book.source === 'biblioman' && !story.cover_url) void keepBibliomanCover(story.id).catch(() => undefined);
       await finish(story, status, 'book', book.source, language, [], listened);
     } catch (e) {
       setError(friendly(e, t));
@@ -373,10 +379,10 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
         <SmallCover title={book.title} author={book.author} url={book.coverUrl} id={book.key} />
         <View style={{ flex: 1 }}>
           <T v="h2">{book.title}</T>
-          <T v="muted">{book.author}</T>
+          <T v="muted">{[book.author, book.publisher, book.year].filter(Boolean).join(' · ')}</T>
         </View>
       </View>
-      <LanguagePicker value={language} onChange={setLanguage} />
+      {bulgarianOnly ? <BibliomanCredit id={book.key} /> : <LanguagePicker value={language} onChange={setLanguage} />}
       {existing === undefined ? (
         <ActivityIndicator />
       ) : (

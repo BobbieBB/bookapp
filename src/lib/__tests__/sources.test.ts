@@ -1,7 +1,7 @@
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { guessLanguage, isbnOf, normaliseAo3Link, searchBooks, searchDelay, type BookResult } from '../sources';
+import { asksBiblioman, guessLanguage, isbnOf, normaliseAo3Link, searchBooks, searchDelay, type BookResult } from '../sources';
 
 describe('normaliseAo3Link', () => {
   it.each([
@@ -127,9 +127,10 @@ describe('searchBooks', () => {
     ]);
   });
 
-  it('fails loudly when Open Library errors and Google finds nothing either', async () => {
+  it('fails loudly when Open Library errors and Google and Biblioman find nothing either', async () => {
     reply = { status: 503, body: {} };
-    await expect(searchBooks('hobbit', undefined, async () => Promise.reject(new Error('down')))).rejects.toThrow(
+    const down = async (): Promise<BookResult[]> => Promise.reject(new Error('down'));
+    await expect(searchBooks('hobbit', undefined, down, down)).rejects.toThrow(
       'Open Library search failed (503)',
     );
   });
@@ -164,5 +165,41 @@ describe('searchBooks', () => {
     expect(await searchBooks('Тютюн', undefined, async () => [google({})])).toHaveLength(1);
     reply = { status: 200, body: { docs: [olDoc('/works/OL1W', 'The Hobbit', 'J. R. R. Tolkien')] } };
     expect(await searchBooks('hobbit', undefined, async () => Promise.reject(new Error('down')))).toHaveLength(1);
+  });
+
+  // PO, 20 Dec 2026: Biblioman, the Bulgarian catalogue, through our Edge Function.
+  const biblio = (over: Partial<BookResult>): BookResult => ({
+    key: '24660',
+    source: 'biblioman',
+    title: 'Тютюн',
+    author: 'Димитър Димитров',
+    year: 1975,
+    pages: 640,
+    coverUrl: null,
+    publisher: 'Български писател',
+    ...over,
+  });
+
+  it('lists Biblioman first for Cyrillic text, then Google; one Bulgarian edition shown once', async () => {
+    reply.body = { docs: [olDoc('/works/OL9W', 'Тютюн', 'Димитър Димитров')] };
+    const found = await searchBooks(
+      'Тютюн',
+      undefined,
+      async () => [google({}), google({ key: 'g2', title: 'Тютюнев път' })],
+      async () => [biblio({})],
+    );
+    expect(found.map((b) => `${b.source}:${b.key}`)).toEqual(['biblioman:24660', 'google_books:g2']);
+  });
+
+  it('lists Biblioman last for Latin text', async () => {
+    reply.body = { docs: [olDoc('/works/OL1W', 'The Hobbit', 'J. R. R. Tolkien')] };
+    const found = await searchBooks('hobbit', undefined, async () => [], async () => [biblio({ title: 'Хобит', author: 'Толкин' })]);
+    expect(found.map((b) => b.source)).toEqual(['open_library', 'biblioman']);
+  });
+
+  it('asks Biblioman only about Cyrillic text and ISBNs', () => {
+    expect(asksBiblioman('Тютюн')).toBe(true);
+    expect(asksBiblioman('978-954-0-12345-6')).toBe(true);
+    expect(asksBiblioman('the hobbit')).toBe(false);
   });
 });

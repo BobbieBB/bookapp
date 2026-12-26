@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ChapterSuggestions } from '@/components/ChapterSuggestions';
+import { BibliomanCredit } from '@/components/BibliomanCredit';
 import { BookReviews } from '@/components/BookReviews';
 import { Journal } from '@/components/Journal';
 import { Readings } from '@/components/Readings';
@@ -334,6 +335,7 @@ function StoryBody({
             {story.title}
           </Text>
           <T v="body">{story.author_name}</T>
+          {story.source === 'biblioman' && story.source_id ? <BibliomanCredit id={story.source_id} /> : null}
           {story.has_chapters && count ? <T v="muted">{t('common.chapters', { count })}</T> : null}
           <OtherReaders others={others} inLibrary={!!entry} />
           {entry && story.kind === 'book' && story.has_chapters && story.total_sections !== null ? <WrongChapterCountLink wrong={wrongCount} /> : null}

@@ -40,6 +40,9 @@ Before launch:
   gets a 401. Then switch it on: `update cover_sweep_settings set url =
   'https://<project>.supabase.co/functions/v1/sweep-covers', enabled = true where id;` (its one row's
   key is `true`).
+- **Biblioman (Bulgarian editions):** apply `20261218000000_biblioman.sql`, then deploy the function with
+  `supabase functions deploy biblioman`. It needs no secret of its own (Supabase gives every function its URL and
+  service key) and keeps to Biblioman's terms itself (docs/DECISIONS.md, "Biblioman").
 - **Admin:** make the PO an admin, which Profile → Numbers needs: `update public.profiles set
   is_admin = true where id = (select id from auth.users where email = '<PO e-mail>');`.
 - **Moderation e-mail:** create a Resend account, verify the `livami.app` domain (the DNS records Resend
@@ -135,7 +138,7 @@ supabase/
   migrations/         SQL migrations (schema, functions, RLS policies)
   templates/          Auth e-mails (the password reset code)
   tests/              SQL tests for spoiler rules and privacy
-  functions/          Edge Functions (sweep-covers: the daily orphan cover sweep)
+  functions/          Edge Functions (sweep-covers: the daily orphan cover sweep; google-books and biblioman: book search)
 test/                 Jest environment and helpers for the app tests
 docs/
   DECISIONS.md        Product decisions and the reasoning behind them
