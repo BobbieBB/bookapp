@@ -867,6 +867,10 @@ Each time a reader finishes a story is a **reading** (`readings`), with when the
 
 On the story page, "My readings" lists them (first read, reread 1, …) with "Change dates", "Delete" and "I read it again" (finished today by default). Days are typed day first (14.12.2026) or as 2026-12-14; no date picker, which would need a new native build. A Goodreads import puts "Date Read" on the book's reading and adds the other times from "Read Count" (at most 20) undated. Readings are private and go with the library entry.
 
+## Year in reading (PO, 16 Dec 2026)
+
+Profile → "My year in reading" shows one card made to be screenshotted and posted: stories finished that year (books · fics), pages of the books whose page count we know, fic chapters, rereads, the busiest month, the most-read fandom, the longest book, the ones loved most (5 stars or favourite) and every cover. It counts readings by their finish date (docs: "Readings: dates and rereads"), so undated ones are in no year; the screen says how many and where to add their dates. January opens on last year, the rest of the year on this one; chips switch between years that have readings. "Share as text" shares a one-line summary with a link to livami.app. No new data: it is read with the reader's own session from their readings, ratings and favourites, and nobody else can see it.
+
 ## Reading journal: notes and quotes (PO, 16 Dec 2026)
 
 Readers asked for somewhere to keep quotes; the journal also holds notes. On a story in your library, "My journal" (under the discussions) keeps notes and quotes, each for a chapter (or part, act) or for the whole story, with an optional page for a quote. A new entry is about the chapter being read (the one after the last finished), or the whole story once it is finished; the reader can change it. Entries are grouped by chapter, the whole story last; quotes show in the serif italic.
