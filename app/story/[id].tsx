@@ -6,6 +6,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'r
 import { ChapterSuggestions } from '@/components/ChapterSuggestions';
 import { BookReviews } from '@/components/BookReviews';
 import { Journal } from '@/components/Journal';
+import { Readings } from '@/components/Readings';
 import { StoryRooms } from '@/components/StoryRooms';
 import { CoverActions, CoverEditButton, useCustomCover } from '@/components/CustomCover';
 import { StoryCover } from '@/components/StoryCover';
@@ -89,6 +90,7 @@ export default function StoryScreen() {
       {shown && userId ? (
         <>
           <StoryBody story={shown.story} entry={shown.entry} others={shown.others} userId={userId} onChanged={reload} />
+          {shown.entry ? <Readings storyId={shown.story.id} version={version} /> : null}
           <StoryRooms storyId={shown.story.id} version={version} label={sectionLabel(shown.story)} />
           {shown.entry ? (
             <Journal
