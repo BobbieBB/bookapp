@@ -43,6 +43,7 @@ EU representative: not needed while the operator is established in the EU [TO CO
 | **Visibility of your library** | Your library entries are **private**: only you can read them, and no one, including you, can make an entry visible to other readers. [TO CONFIRM: ships with fix/profile-privacy; until merged an owner could still make an entry visible to other readers.] Counts that use everyone's entries (for example how many readers a story has, or what is lively in a fandom) are calculated inside the database and never show who the readers are. | Contract; data protection by default (GDPR Art. 25). |
 | **Stories you add** | Title, author, fandom, chapter counts, AO3 link and similar details you type or paste. Stories are shared with other readers; we record who added a story. | Contract; legitimate interests (running a shared catalogue). |
 | **Comments, replies, reactions** | The text you write, when, where (story and chapter), emoji reactions, @mentions. Visible to readers who have unlocked that chapter. | Contract. |
+| **Reading journal** | Notes and quotes you write about a story in your library, each for a chapter (or the whole story), with an optional page number for a quote, and when you wrote or changed them. **Private: only you can read them**; nobody else, including moderators, sees them in the app. | Contract. |
 | **Book ratings and reviews** | Star rating, review text, "contains spoilers" flag. Visible to other signed-in readers. | Contract. |
 | **Reports and blocks** | Whom/what you reported (a comment, a review or a reader), the reason and optional details (up to 2000 characters), the status of the report (open, actioned or dismissed) and when; whom you blocked. When a report is reviewed, you get an in-app notice with the outcome. [TO CONFIRM: ships with feat/moderation-notices.] | Legitimate interests, Art. 6(1)(f) (keeping the community safe); legal obligation, Art. 6(1)(c), for the notice-and-action duties of the Digital Services Act (see terms, section 6). |
 | **Author removal requests** | The AO3 work link, a message, **the contact details you give** (e-mail or other way to reach you) and a status (open, actioned or dismissed), so we can check the request with you. The link, your message and your contact details are also sent to our moderation mailbox (section 4). | Legitimate interests (respecting authors' rights); legal obligation where it applies. |
@@ -85,7 +86,7 @@ The app makes no network calls to AO3. When you paste an AO3 link, it is only ti
 
 | Data | Kept |
 |---|---|
-| Account, profile, library, progress, ratings, reactions, follows, blocks, notifications, reports you filed, analytics events and your analytics consent record, push tokens, custom covers | Until you delete your account, then deleted. Accounts that never created a profile are deleted automatically after 30 days [TO CONFIRM: ships with feat/account-cleanup]. Inactive accounts are not deleted automatically. [TO CONFIRM: PO decides whether a rule such as "after 24 months of inactivity, with an e-mail warning first" is wanted.] |
+| Account, profile, library, progress, ratings, reactions, follows, blocks, notifications, reports you filed, analytics events and your analytics consent record, push tokens, custom covers, reading journal | Until you delete your account, then deleted. Accounts that never created a profile are deleted automatically after 30 days [TO CONFIRM: ships with feat/account-cleanup]. Inactive accounts are not deleted automatically. [TO CONFIRM: PO decides whether a rule such as "after 24 months of inactivity, with an e-mail warning first" is wanted.] |
 | Comments and reviews | Until you delete them or your account (see section 8) |
 | Feedback | Kept without your name after account deletion; the text stays for [TO CONFIRM: 24 months, PO decides], then it is deleted. |
 | Author removal requests | Kept after deletion without the requester's link to an account; contact details are removed on account deletion. [TO CONFIRM: how long we keep a request and the decision on it, to prove we hid the work; suggest a fixed period, e.g. 24 months.] |
@@ -108,7 +109,7 @@ Some recipients are in, or may access data from, the United States or elsewhere:
 
 Go to **Profile > "Delete my account"** (Bulgarian: "Изтрий акаунта ми"). Before you confirm, the screen tells you what stays and what goes. **Deletion cannot be undone.**
 
-**Always deleted:** your profile, library and progress, ratings, reactions, follows, blocks, notifications, reports you filed, custom covers (including the files), analytics events and your analytics consent record, and push tokens. All your sessions are ended.
+**Always deleted:** your profile, library and progress, ratings, reactions, follows, blocks, notifications, reports you filed, custom covers (including the files), your reading journal, analytics events and your analytics consent record, and push tokens. All your sessions are ended.
 
 **Comments and reviews, your choice:** before you confirm, the screen asks you to choose, with no answer preselected. [TO CONFIRM: ships with feat/delete-choice; today "keep" is preselected.]
 - *"Keep my comments as 'Deleted reader'":* they stay, shown as written by "Deleted reader", with no avatar and no link to a profile, so other readers' replies still make sense.
@@ -149,7 +150,7 @@ No advertising, no ad networks, no sale or sharing of personal data for advertis
 
 ## 13. Content that is public inside the app
 
-Other signed-in readers can see: your Name and profile (whether you read books and/or fanfiction, favourite genres and fandoms, join date); your comments (in chapters they unlocked), reviews and **individual book ratings**. They **cannot** see your library, your reading progress or your custom covers. Fanfiction ratings are private to the rater. Everything is behind login and is not meant to be indexed by search engines. Please do not post personal information about yourself or others.
+Other signed-in readers can see: your Name and profile (whether you read books and/or fanfiction, favourite genres and fandoms, join date); your comments (in chapters they unlocked), reviews and **individual book ratings**. They **cannot** see your library, your reading progress, your reading journal or your custom covers. Fanfiction ratings are private to the rater. Everything is behind login and is not meant to be indexed by search engines. Please do not post personal information about yourself or others.
 
 ## 14. Changes to this policy
 
