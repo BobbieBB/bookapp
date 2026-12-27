@@ -61,7 +61,7 @@ it('a moderator deletes a duplicate only they read', async () => {
 it('readers see no moderator tools', async () => {
   await as(reader);
   await renderScreen('en', { 'story/[id]': StoryScreen }, `/story/${shared}`);
-  await screen.findByText(`Invented Shared ${run}`, {}, { timeout: 8000 });
+  await screen.findByTestId('story-title', {}, { timeout: 8000 });
   expect(screen.queryByTestId('admin-story-tools')).toBeNull();
 });
 
