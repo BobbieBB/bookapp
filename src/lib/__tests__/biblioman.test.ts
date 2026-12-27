@@ -7,6 +7,7 @@ import {
   cacheKey,
   cleanQuery,
   coverFileName,
+  coverDownloadUrl,
   coverOf,
   extensionOf,
   mapResults,
@@ -34,6 +35,7 @@ describe('addresses', () => {
 
   it('the same search, whatever its case', () => {
     expect(cacheKey('Измислена')).toBe(cacheKey('измислена'));
+    expect(cacheKey('Тест')).toBe('v2:тест');
     expect(cleanQuery('  Из   мислена ')).toBe('Из мислена');
     expect(cleanQuery('аб')).toBeNull();
   });
@@ -126,5 +128,11 @@ it('a cover copied before adding is named for the edition; only Biblioman ids ar
   expect(bibliomanId('24660')).toBe('24660');
   expect(bibliomanId('../x')).toBeNull();
   expect(bibliomanId(24660)).toBeNull();
+});
+
+it('downloads a cover with "please", past their bot check', () => {
+  expect(coverDownloadUrl('https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.jpg')).toBe(
+    'https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.jpg?please',
+  );
 });
 
