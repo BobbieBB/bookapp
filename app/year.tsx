@@ -32,7 +32,7 @@ export default function YearScreen() {
   const [attempt, setAttempt] = useState(0);
   const page = useLookup(userId ? `${year}:${attempt}` : null, () => loadYearInReading(userId!, year));
   const shown = page.data ?? (page.previous?.year === year ? page.previous : undefined);
-  const [shared, setShared] = useState<null | 'copied' | 'downloaded' | 'failed'>(null);
+  const [shared, setShared] = useState<null | 'copied' | 'downloaded'>(null);
   const [imaging, setImaging] = useState(false);
 
   // In December, next year is there too: to set its goals.
@@ -64,31 +64,24 @@ export default function YearScreen() {
           <YearCard summary={shown} />
           {shown.finished.length > 0 ? (
             <View style={{ gap: space.s }}>
-              {canShareYearImage ? (
-                <Button
-                  title={t('year.shareImage')}
-                  loading={imaging}
-                  onPress={async () => {
-                    setImaging(true);
-                    const how = await shareYearImage(yearImageOf(shown, t, language));
-                    setImaging(false);
-                    setShared(how === 'downloaded' ? 'downloaded' : how === 'failed' ? 'failed' : null);
-                  }}
-                />
-              ) : (
-                <T v="muted">{t('year.screenshot')}</T>
-              )}
+              {/* One Share (PO, 27 Dec 2026): the card as an image where the browser can share or save one, with the
+                  text alongside; otherwise (the apps, for now) the text, and a screenshot is the image. */}
               <Button
-                variant="secondary"
-                title={t('year.share')}
+                title={t('year.shareOne')}
+                loading={imaging}
                 onPress={async () => {
-                  const how = await shareText(shareMessage(shown, t, language));
-                  setShared(how === 'copied' ? 'copied' : null);
+                  setImaging(true);
+                  const how = canShareYearImage ? await shareYearImage(yearImageOf(shown, t, language)) : 'failed';
+                  setImaging(false);
+                  if (how === 'shared') return setShared(null);
+                  if (how === 'downloaded') return setShared('downloaded');
+                  const text = await shareText(shareMessage(shown, t, language));
+                  setShared(text === 'copied' ? 'copied' : null);
                 }}
               />
+              {!canShareYearImage ? <T v="muted">{t('year.screenshot')}</T> : null}
               {shared === 'copied' ? <T v="muted">{t('year.shared')}</T> : null}
               {shared === 'downloaded' ? <T v="muted">{t('year.imageDownloaded')}</T> : null}
-              {shared === 'failed' ? <ErrorText>{t('year.imageFailed')}</ErrorText> : null}
             </View>
           ) : null}
           {shown.undated > 0 ? <T v="muted">{t('year.undated', { count: shown.undated })}</T> : null}
@@ -278,6 +271,7 @@ function YearCard({ summary: s }: { summary: YearSummary }) {
       </View>
       <View style={{ alignItems: 'center', gap: 4 }}>
         <Text style={[text(38, CARD.ink, fonts.moment), { lineHeight: 42 }]}>{t('year.title', { year: s.year })}</Text>
+        <View style={{ width: 64, height: 2, borderRadius: 1, backgroundColor: CARD.pink, marginVertical: space.m }} />
         <Text style={[text(34, CARD.ink, fonts.display), { lineHeight: 40 }]}>{t('year.stories', { count: s.finished.length })}</Text>
         <Text style={text(16, CARD.pink, fonts.bodyBold)}>
           {t('year.split', { books: t('year.books', { count: s.books }), fics: t('year.fics', { count: s.fics }) })}
