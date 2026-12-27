@@ -1,11 +1,12 @@
 import { screen, within } from '@testing-library/react-native';
 
-import YearScreen, { defaultYear, groupDigits, shareMessage } from '../../../app/year';
+import YearScreen, { defaultYear, groupDigits, shareMessage, yearImageOf } from '../../../app/year';
+import { bannerYear } from '../../components/YearBanner';
 import { renderScreen } from '../../../test/router';
 import { translate } from '../../i18n';
 import { createBook, addToLibrary } from '../../lib/stories';
 import { supabase } from '../../lib/supabase';
-import { summarise, type YearReading, type YearStory } from '../../lib/yearInReading';
+import { goalProgress, summarise, type YearReading, type YearStory } from '../../lib/yearInReading';
 
 // The year in reading (docs/DECISIONS.md, "Year in reading"). Invented books only.
 const password = 'test-password-1234';
@@ -97,3 +98,30 @@ it('January shows last year; digits are grouped', () => {
   expect(groupDigits(12480, 'en')).toBe('12,480');
   expect(groupDigits(12480, 'bg')).toBe('12 480');
 });
+
+describe('goals (optional)', () => {
+  it('how far a goal got', () => {
+    expect(goalProgress(18, 24)).toEqual({ share: 0.75, reached: false });
+    expect(goalProgress(30, 24)).toEqual({ share: 1, reached: true });
+    expect(goalProgress(5, null)).toBeNull();
+  });
+
+  it('the shareable image has a section per kind, with the goal', () => {
+    const books = [1, 2, 3].map((i) => reading(story(`gb${i}`, 'book', { page_count: 100 }), `2026-0${i}-10`));
+    const fic = reading(story('gf1', 'fanfic', { total_sections: 20, fandoms: ['Invented Fandom'] }), '2026-05-01');
+    const s = summarise([...books, fic], 2026, new Set(), { books: 3, fics: 10 });
+    const t = (key: Parameters<typeof translate>[1], params?: Parameters<typeof translate>[2]) => translate('en', key, params);
+    const image = yearImageOf(s, t, 'en');
+    expect(image.sections.map((x) => x.title)).toEqual(['Books', 'Fanfiction', 'Highlights']);
+    expect(image.sections[0].goal?.text).toBe('Goal of 3 reached! 🎉');
+    expect(image.sections[1].goal?.text).toBe('1 of 10 · goal');
+    expect(image.fileName).toBe('livami-2026.png');
+  });
+});
+
+it('the Home banner: December for this year, January for last year, never otherwise', () => {
+  expect(bannerYear(new Date(2026, 11, 27))).toBe(2026);
+  expect(bannerYear(new Date(2027, 0, 5))).toBe(2026);
+  expect(bannerYear(new Date(2027, 5, 5))).toBeNull();
+});
+
