@@ -15,12 +15,12 @@ import { space } from '@/theme';
 export function AdminStoryTools({ storyId, hidden, onChanged }: { storyId: string; hidden: boolean; onChanged: () => void }) {
   const t = useT();
   const { language } = useLanguage();
-  const [version, setVersion] = useState(0);
-  const facts = useLookup(`${storyId}:${version}`, () => storyFacts(storyId));
+  const facts = useLookup(storyId, () => storyFacts(storyId));
   const [asking, setAsking] = useState<'delete' | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const f = facts.data;
+  // The database checks again when deleting, so what was loaded with the page is enough here.
+  const f = facts.data ?? facts.previous;
 
   const act = async (fn: () => Promise<void>, after: () => void) => {
     setBusy(true);
@@ -85,10 +85,7 @@ export function AdminStoryTools({ storyId, hidden, onChanged }: { storyId: strin
             variant="link"
             title={t('adminStory.delete')}
             disabled={!f}
-            onPress={() => {
-              setVersion((v) => v + 1);
-              setAsking('delete');
-            }}
+            onPress={() => setAsking('delete')}
           />
         )}
       </View>

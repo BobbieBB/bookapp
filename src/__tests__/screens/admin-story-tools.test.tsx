@@ -58,6 +58,13 @@ it('a moderator deletes a duplicate only they read', async () => {
   );
 });
 
+it('readers see no moderator tools', async () => {
+  await as(reader);
+  await renderScreen('en', { 'story/[id]': StoryScreen }, `/story/${shared}`);
+  await screen.findByText(`Invented Shared ${run}`, {}, { timeout: 8000 });
+  expect(screen.queryByTestId('admin-story-tools')).toBeNull();
+});
+
 it('a book others read can only be hidden', async () => {
   await as(mod);
   await renderScreen('en', { 'story/[id]': StoryScreen }, `/story/${shared}`);
@@ -69,11 +76,4 @@ it('a book others read can only be hidden', async () => {
     async () => expect((await supabase.from('stories').select('is_hidden').eq('id', shared).single()).data?.is_hidden).toBe(true),
     { timeout: 8000 },
   );
-});
-
-it('readers see no moderator tools', async () => {
-  await as(reader);
-  await renderScreen('en', { 'story/[id]': StoryScreen }, `/story/${shared}`);
-  await screen.findByText(`Invented Shared ${run}`, {}, { timeout: 8000 });
-  expect(screen.queryByTestId('admin-story-tools')).toBeNull();
 });
