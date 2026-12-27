@@ -344,6 +344,21 @@ describe('a Want to read book added without its chapter count', () => {
     });
   });
 
+  it('a reader who doesn’t know it asks the team, once, and can still fill it in', async () => {
+    const id = (await createManualBook({ title: `Count Unknown ${run}`, author: 'x', chapters: null, language: 'en' })).id;
+    await addToLibrary(id, 'currently_reading');
+    await open('en', id);
+    await fireEvent.press(await screen.findByText('I don’t know how many', {}, { timeout: 8000 }));
+    expect(await screen.findByText(/The Livami team will look for the count/, {}, { timeout: 8000 })).toBeOnTheScreen();
+    const { data } = await supabase.from('missing_chapter_counts').select('story_id').eq('story_id', id);
+    expect(data).toHaveLength(1);
+    // Back on the page later: still asked, and the field is still there.
+    await open('en', id);
+    expect(await screen.findByText(/The Livami team will look for the count/, {}, { timeout: 8000 })).toBeOnTheScreen();
+    expect(screen.queryByText('I don’t know how many')).toBeNull();
+    expect(screen.getByLabelText('Chapters')).toBeOnTheScreen();
+  });
+
   it('if another reader sets the count first, the count shows instead of an error', async () => {
     const id = (await createManualBook({ title: `Count Race ${run}`, author: 'x', chapters: null, language: 'en' })).id;
     await addToLibrary(id, 'want_to_read');

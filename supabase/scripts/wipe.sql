@@ -20,6 +20,7 @@ end $$;
 delete from public.stories;
 delete from public.removal_requests;
 delete from public.chapter_count_requests;
+delete from public.missing_chapter_counts;
 delete from public.reports;
 delete from public.moderation_email_log;
 delete from public.feedback;

@@ -217,11 +217,12 @@ const itemKey = (item: QueueItem) => `${item.kind}-${item.id}`;
  * leaves the list straight away ("An item leaves the list once you act on it"), not when the reload
  * comes back: if the reload fails the old list stays on screen, and the item would linger in it.
  */
-export function ModerationQueue({ items, onResolved }: { items: QueueItem[]; onResolved: () => void }) {
+export function ModerationQueue({ items, onResolved, moreBelow = false }: { items: QueueItem[]; onResolved: () => void; moreBelow?: boolean }) {
   const t = useT();
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   const open = items.filter((item) => !done.has(itemKey(item)));
-  if (open.length === 0) return <T v="muted">{t('moderation.empty')}</T>;
+  // With other work listed below, "Nothing to moderate" would be wrong.
+  if (open.length === 0) return moreBelow ? null : <T v="muted">{t('moderation.empty')}</T>;
   return (
     <>
       <T v="muted">{t('moderation.intro')}</T>

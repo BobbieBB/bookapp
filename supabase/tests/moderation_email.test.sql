@@ -190,6 +190,23 @@ select test.ok((select body ->> 'text' not like '%quiet@example.test%' from test
   'feedback that did not ask shows no address');
 delete from public.feedback where body in ('please answer', 'no reply needed');
 
+-- Books whose readers don't know the chapter count (20261228010000_missing_chapter_counts.sql).
+delete from test.mail_calls;
+delete from public.missing_chapter_counts;
+update public.moderation_email_settings set digest_sent_through = null;
+insert into public.stories (id, kind, title, author_name, language, has_chapters, total_sections, status, source) values
+  ('98000000-0000-0000-0000-0000000000c1', 'book', 'Countless Mail Book', 'M. Writer', 'en', true, null, 'completed', 'manual'),
+  ('98000000-0000-0000-0000-0000000000c2', 'book', 'Since Counted Mail Book', 'M. Writer', 'en', true, 5, 'completed', 'manual');
+insert into public.missing_chapter_counts (story_id, requester_id) values
+  ('98000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000009a1'),
+  ('98000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000009a2'),
+  ('98000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000009a1');
+update public.missing_chapter_counts set created_at = now() - interval '1 hour';
+select public.moderation_digest();
+select test.ok((select body ->> 'subject' like '%, 1 books without a chapter count' and body ->> 'text' like E'%Books without a chapter count (1):\n- Countless Mail Book, M. Writer\n%' from test.mail_calls),
+  'the digest lists a book without a count once, and not one counted since');
+delete from public.stories where id in ('98000000-0000-0000-0000-0000000000c1', '98000000-0000-0000-0000-0000000000c2');
+
 update public.moderation_email_settings set enabled = false, digest_sent_through = null;
 delete from test.mail_calls;
 select public.moderation_digest();

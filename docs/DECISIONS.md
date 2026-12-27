@@ -922,6 +922,15 @@ The first version recognised only "Глава 1" and bare numbers. Measured on 2
 - Other readers' counts are suggested only from books split into chapters: "5" from a book in parts is not 5 chapters.
 - A book in parts or acts now says so around its count too ("5 parts", "Wrong number of parts?", "Finish part 1…").
 
+## Books without a chapter count: filled in by hand (Yoan, 27 Dec 2026, issue #163)
+
+Issue #163 proposed a paid AI search for counts no source has. **Not doing it:** the app is free and makes no money. Instead a reader says they don't know, and we fill the count in ourselves.
+- **Adding a book:** "I don't know how many" under the chapter field. The book is added without a count, also as Reading now or Finished, which used to need one. The same link is on the page of a book without a count.
+- **What is stored:** a row in `missing_chapter_counts` (book, reader, time), at most 20 a day per reader. No status: a book waits as long as it has no count, so a reader who sets it also takes it off the list.
+- **Admins:** Profile > Moderation > "Books without a chapter count", the most waited for first, with how many wait and never who. "Search the web" only opens a search in the admin's browser; the app fetches nothing. The count can be chapters, parts or acts, and shows for everyone at once.
+- **Digest:** the daily moderation e-mail lists new ones that still have no count.
+- **Finished readers** move to the end of the book when its count is set. Everyone else stays where they were.
+
 ## Moderator: hide or delete a book (PO, 27 Dec 2026)
 
 The PO thought she had added the same book twice and wanted to delete one. On every story page an admin now sees a "Moderator" card: who added it and when ("You added it" when it was her), how many have it in their library, and how many comments and reviews it has (`admin_story_facts`, admins only). Two actions, both asked again inline:

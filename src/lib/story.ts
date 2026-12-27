@@ -197,7 +197,7 @@ export async function markComplete(storyId: string) {
  * (a fic, a hidden book and "not in your library" read alike), so on any failure the count is looked up: if it
  * is set now, another reader got there first and that is fine; otherwise the failure stands.
  */
-export async function setBookChapterCount(storyId: string, count: number, label: 'chapter' | 'part' = 'chapter') {
+export async function setBookChapterCount(storyId: string, count: number, label: 'chapter' | 'part' | 'act' = 'chapter') {
   // The word is sent only when it isn't "chapter", so counting chapters works before the migration that adds it.
   const { error } = await supabase.rpc('set_book_chapter_count', { p_story: storyId, p_count: count, ...(label !== 'chapter' && { p_label: label }) });
   if (!error) return;

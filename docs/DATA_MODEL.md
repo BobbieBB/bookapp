@@ -23,6 +23,7 @@ table. Anonymous users (`anon`) have no access at all.
 | `removal_requests` | Author opt-out requests | Requester and admins |
 | `feedback` | In-app feedback; `status` (open / actioned / dismissed) is set only by `moderation_resolve`; `wants_reply` ("I’d like a reply by e-mail", default false) puts the account e-mail under it in the daily digest | Author and admins |
 | `chapter_count_requests` | A reader's "Wrong chapter count?" for a book that has a count: the proposed number (1–5000) and a status; one open request per reader and book; no update or delete | You and admins |
+| `missing_chapter_counts` | A reader's "I don't know how many" for a book without a count, once per reader and book. No status: the book waits until it has a count | You; admins see the books and how many wait (`books_missing_count`), not who |
 | `push_tokens` | Your devices for push notifications (Expo token, language, platform) | Only you |
 | `push_settings` | Whether pushes are sent and where (one row; off until set up) | Admins |
 | `moderation_email_settings` | Whether moderation e-mail is sent, to which address and from which (one row; off until set up) | Admins |

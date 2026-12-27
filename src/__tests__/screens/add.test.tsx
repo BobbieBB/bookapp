@@ -595,6 +595,40 @@ it('a Biblioman book in parts: one tap divides it into parts', async () => {
   }
 });
 
+// 27 Dec 2026: Reading now and Finished need a chapter count, so a reader who didn't know it couldn't add the book.
+describe('a reader who doesn’t know the chapter count', () => {
+  const asked = async (title: string) => {
+    const { data } = await supabase.from('stories').select('id, total_sections, missing_chapter_counts(story_id)').eq('title', title).maybeSingle();
+    return data && { count: data.total_sections, asked: data.missing_chapter_counts.length };
+  };
+  async function byHand(title: string) {
+    await open('en');
+    await fireEvent.changeText(await screen.findByLabelText('Search'), title);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add it by hand' }, { timeout: 8000 }));
+    await fireEvent.changeText(screen.getByLabelText('Author'), 'Mira Vale');
+  }
+
+  it('adds the book anyway, and the team is asked for the count', async () => {
+    const title = `Countless ${run}`;
+    await byHand(title);
+    await fireEvent.press(screen.getByText('I don’t know how many'));
+    expect(screen.queryByLabelText('Chapters')).toBeNull();
+    expect(screen.getByText(/The Livami team will look for the count/)).toBeOnTheScreen();
+    await pressAdd();
+    await waitFor(async () => expect(await asked(title)).toEqual({ count: null, asked: 1 }), { timeout: 8000 });
+  });
+
+  it('can change their mind and type it', async () => {
+    const title = `Counted After All ${run}`;
+    await byHand(title);
+    await fireEvent.press(screen.getByText('I don’t know how many'));
+    await fireEvent.press(screen.getByText('I know it after all'));
+    await fireEvent.changeText(screen.getByLabelText('Chapters'), '9');
+    await pressAdd();
+    await waitFor(async () => expect(await asked(title)).toEqual({ count: 9, asked: 0 }), { timeout: 8000 });
+  });
+});
+
 describe('the story_added event', () => {
   let tracked: jest.SpyInstance;
   beforeEach(() => {

@@ -20,6 +20,7 @@ import { WARNING_LABEL, RATING_LABEL } from '@/lib/ao3Labels';
 import { useAuth } from '@/lib/auth';
 import { asksAdult } from '@/lib/explicit';
 import { isAo3Link } from '@/lib/links';
+import { askedForCount, askForCount } from '@/lib/missingCounts';
 import { COUNT, FINISH, OPTION, PICKER, RIGHT_COUNT, sectionLabel, WRONG_COUNT, type SectionLabel } from '@/lib/sections';
 import { progressLine, statusKey, type Translate } from '@/lib/library';
 import { track } from '@/lib/analytics';
@@ -235,6 +236,32 @@ function WrongChapterCountForm({ wrong, label }: { wrong: WrongChapterCount; lab
       <Button title={t('moderation.wrongCountSend')} onPress={wrong.send} loading={wrong.sending} />
       <Button variant="link" title={t('moderation.wrongCountCancel')} onPress={wrong.cancel} />
     </View>
+  );
+}
+
+/** Under a missing chapter count: "I don't know how many" asks the team for it; the field above still works. */
+function CountUnknown({ storyId }: { storyId: string }) {
+  const t = useT();
+  const asked = useLookup(`count-asked:${storyId}`, () => askedForCount(storyId));
+  const [state, setState] = useState<'idle' | 'busy' | 'asked' | 'failed'>('idle');
+  if (asked.data || state === 'asked') return <T v="muted">{t('add.countAsked')}</T>;
+  if (asked.loading) return null;
+  return (
+    <>
+      <Button
+        variant="link"
+        title={t('add.countUnknown')}
+        loading={state === 'busy'}
+        onPress={() => {
+          setState('busy');
+          askForCount(storyId).then(
+            () => setState('asked'),
+            () => setState('failed'),
+          );
+        }}
+      />
+      {state === 'failed' ? <ErrorText>{t('story.actionFailed')}</ErrorText> : null}
+    </>
   );
 }
 
@@ -458,6 +485,7 @@ function StoryBody({
                   void act(() => setBookChapterCount(story.id, n, countLabel));
                 }}
               />
+              <CountUnknown storyId={story.id} />
             </View>
           ) : (
             <ProgressLine
