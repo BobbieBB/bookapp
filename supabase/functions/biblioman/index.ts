@@ -12,6 +12,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   allowedOrigin,
   bibliomanId,
+  coverDownloadUrl,
   bookUrl,
   cacheKey,
   cleanQuery,
@@ -77,13 +78,25 @@ Deno.serve(async (req) => {
   const copyFromBiblioman = async (id: string): Promise<{ name: string | null; busy?: boolean }> => {
     if (!(await takeSlot())) return { name: null, busy: true };
     const info = await get(bookUrl(`${id}#bg`)!);
-    if (!info?.ok) return { name: null };
+    if (!info?.ok) {
+      console.error('Biblioman book answer', id, info?.status ?? 'no answer');
+      return { name: null };
+    }
     const image = coverOf(await info.json().catch(() => null));
-    if (!image) return { name: null };
+    if (!image) {
+      console.log('Biblioman book has no cover we can use', id);
+      return { name: null };
+    }
     if (!(await takeSlot())) return { name: null, busy: true };
-    const file = await fetch(image, { headers: { 'User-Agent': HEADERS['User-Agent'] }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+    const file = await fetch(coverDownloadUrl(image), {
+      headers: { 'User-Agent': HEADERS['User-Agent'], Accept: 'image/*' },
+      signal: AbortSignal.timeout(8000),
+    }).catch(() => null);
     const ext = extensionOf(file?.headers.get('Content-Type') ?? null);
-    if (!file?.ok || !ext) return { name: null };
+    if (!file?.ok || !ext) {
+      console.error('Biblioman cover download', id, file?.status ?? 'no answer', file?.headers.get('Content-Type') ?? '');
+      return { name: null };
+    }
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes.byteLength === 0 || bytes.byteLength > MAX_COVER_BYTES) return { name: null };
     const name = previewFileName(id, ext);

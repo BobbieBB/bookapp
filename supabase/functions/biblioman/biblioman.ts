@@ -41,8 +41,15 @@ export function cleanQuery(input: unknown): string | null {
   return q.length >= MIN_CHARS && q.length <= MAX_CHARS ? q : null;
 }
 
+// Bumped when what we keep from an answer changes (v2, 27 Dec 2026: chapters from the table of contents), so week-old
+// answers without it aren't served.
+const CACHE_VERSION = 'v2';
+
 /** The cache key for a search: case and spacing don't make a different search. */
-export const cacheKey = (q: string) => q.toLowerCase();
+export const cacheKey = (q: string) => `${CACHE_VERSION}:${q.toLowerCase()}`;
+
+/** Where to download a cover from: its own address, plus "please" for Biblioman's bot check (their instruction). */
+export const coverDownloadUrl = (image: string) => `${image}?please`;
 
 /** Biblioman's search address for a text, or an ISBN search when the text is one. */
 export function searchUrl(q: string): string {
