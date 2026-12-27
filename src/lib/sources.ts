@@ -224,6 +224,10 @@ export async function searchBooks(
   return listed(guessLanguage(query) === 'bg' ? [...fromGb, ...fromOl] : [...fromOl, ...fromGb]);
 }
 
+/** Of the editions found for a shorter text, those that fit what is typed now: they stay listed while it is searched. */
+export const stillFitting = (query: string, books: BookResult[]): BookResult[] =>
+  books.filter((b) => norm(`${b.title} ${b.author}`).includes(norm(query)));
+
 /** The other sources' results with Biblioman's: first for Cyrillic text (the Bulgarian catalogue), else last. */
 export const withBiblioman = (query: string, others: BookResult[], biblioman: BookResult[]): BookResult[] =>
   listed(guessLanguage(query) === 'bg' ? [...biblioman, ...others] : [...others, ...biblioman]);

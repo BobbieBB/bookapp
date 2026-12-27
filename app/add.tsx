@@ -19,7 +19,7 @@ import { chaptersError, finishStory, setListened } from '@/lib/story';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useLookup } from '@/lib/useLookup';
-import { bibliomanDelay, bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBiblioman, searchBooks, searchDelay, withBiblioman, type BookResult, type BookSource } from '@/lib/sources';
+import { bibliomanDelay, bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBiblioman, searchBooks, searchDelay, stillFitting, withBiblioman, type BookResult, type BookSource } from '@/lib/sources';
 import {
   AO3_RATINGS,
   AO3_WARNINGS,
@@ -247,7 +247,10 @@ function AddBook({ initialQuery }: { initialQuery?: string }) {
   const bmDelay = bibliomanDelay(q);
   const biblioman = useLookup(bmDelay === null ? null : q, (signal) => searchBiblioman(q, signal), bmDelay ?? 0);
   // While the next search loads (or if it fails), the last results stay on screen.
-  const fromBiblioman = biblioman.data ?? (search.data ? [] : (biblioman.previous ?? []));
+  // Biblioman's stay too while it is asked again, if they fit the new text: a row that left and came back would put
+  // another one under the reader's finger.
+  const before = biblioman.previous ?? [];
+  const fromBiblioman = biblioman.data ?? (!search.data ? before : biblioman.loading ? stillFitting(q, before) : []);
   const results = delay === null ? [] : withBiblioman(q, search.data ?? search.previous ?? [], fromBiblioman);
   const settled = !biblioman.loading && (search.data !== undefined || search.error !== undefined);
   const error = search.error && !biblioman.data?.length ? friendly(search.error, t) : '';

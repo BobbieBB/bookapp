@@ -515,6 +515,35 @@ it('typing slowly asks Biblioman once, for the whole title; the other sources sh
   }
 });
 
+it('a Biblioman edition already listed stays while the reader types the rest of its title', async () => {
+  jest.useRealTimers();
+  process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
+  const title = `Трайна ${run}`;
+  docs = [{ key: `/works/OLSTAY${run}W`, title: `${title} (друго издание)`, author_name: ['Друг'], first_publish_year: 2001 }];
+  const books = [
+    { key: '103', source: 'biblioman', title, author: 'Някой', year: 2020, pages: 300, coverUrl: null },
+    { key: '104', source: 'biblioman', title: 'Трайност', author: 'Някой', year: 2020, pages: 300, coverUrl: null },
+  ];
+  const invoke = jest.fn(async () => ({ data: { books }, error: null }));
+  const functions = jest.spyOn(supabase, 'functions', 'get').mockReturnValue({ invoke } as unknown as typeof supabase.functions);
+  try {
+    await open('en');
+    const field = await screen.findByLabelText('Search');
+    await fireEvent.changeText(field, 'Трайн');
+    await screen.findByRole('button', { name: `Add: ${title}` }, { timeout: 5000 });
+    await screen.findByRole('button', { name: `Add: ${title} (друго издание)` });
+    await fireEvent.changeText(field, title);
+    // The other sources have answered for the whole title; Biblioman hasn't been asked yet.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: `Add: ${title}` })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add: Трайност' })).toBeNull();
+  } finally {
+    functions.mockRestore();
+    process.env.EXPO_PUBLIC_BIBLIOMAN = 'off';
+  }
+});
+
 it('"No books found" waits for Biblioman’s answer', async () => {
   jest.useRealTimers();
   process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
