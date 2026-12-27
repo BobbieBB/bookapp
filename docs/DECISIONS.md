@@ -906,6 +906,12 @@ Testing on the preview, the PO found a Biblioman edition showed no cover and sug
 
 Fix (27 Dec 2026): cover downloads from Biblioman now also carry `?please` (their bot check stopped them without it), and the search cache key is versioned (`v2:`) so answers kept from before the chapter suggestion aren't served without it. The function logs why a cover couldn't be copied. The search footer credits Biblioman too.
 
+Fix (27 Dec 2026, issue #163): the cover still didn't show.
+- **Address:** a cover is downloaded as `<its address>/cover.<ext>?please`. Biblioman answers 404 to `….300.jpg?please` and 403 (the bot check) without `please`; its own pages always put a file name after the size, and any name works.
+- **Budget:** the search answer already has the cover's address, so it is kept with the answer (`biblioman_cache`, key version `v3:`, never sent to the app) and a preview costs one request instead of two. An edition known to have no cover costs none. When the budget is used up the function says `busy`, and the app asks up to 4 times, 3.5 seconds apart, which outlasts the 10-second window.
+- **On the book's page:** adding waits up to 3 seconds for a cover already on screen to be copied to the story, so its page opens with it.
+- **Slow typing:** a pause after each letter spent the budget on "Вре", "Врем"…, and the whole title then found nothing on Biblioman. Biblioman is now searched after a 1-second pause (the other sources still after 350 ms; a pasted ISBN at once) and, like covers, asked again while the budget is used up. The other sources' results show meanwhile and Biblioman's editions join the list, first for Cyrillic text; "No books found" waits for Biblioman too.
+
 ## Moderator: hide or delete a book (PO, 27 Dec 2026)
 
 The PO thought she had added the same book twice and wanted to delete one. On every story page an admin now sees a "Moderator" card: who added it and when ("You added it" when it was her), how many have it in their library, and how many comments and reviews it has (`admin_story_facts`, admins only). Two actions, both asked again inline:

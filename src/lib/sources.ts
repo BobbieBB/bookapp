@@ -120,82 +120,84 @@ export async function searchGoogleBooks(query: string): Promise<BookResult[]> {
   }
 }
 
+// Biblioman's budget is 3 requests in any 10 seconds for all readers, so it is asked only after a real pause: with
+// the other sources' 350 ms, a slow typist spent it on "Вре", "Врем", "Време" and the whole title found nothing.
+const BIBLIOMAN_DEBOUNCE_MS = 1000;
 const BIBLIOMAN_TIMEOUT_MS = 6000;
 
 /** Biblioman only has Bulgarian editions: ask it for Cyrillic text and ISBNs, and spare it anything else. */
 export const asksBiblioman = (query: string) => guessLanguage(query) === 'bg' || isbnOf(query) !== null;
 
-/** Search Biblioman through our biblioman Edge Function, which keeps to Biblioman's request budget. */
-export async function searchBiblioman(query: string): Promise<BookResult[]> {
-  if (!bibliomanEnabled() || !asksBiblioman(query)) return [];
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Biblioman search timed out')), BIBLIOMAN_TIMEOUT_MS);
-  });
-  try {
-    const call = supabase.functions.invoke<{ books?: BookResult[] }>('biblioman', { body: { q: query.trim() } });
-    const { data, error } = await Promise.race([call, timeout]);
-    if (error) throw error;
-    return (data?.books ?? [])
-      .filter((b) => b.key && b.title && b.author)
-      .map((b) => ({ ...b, source: 'biblioman' as const, coverUrl: null }));
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/**
- * An edition's cover for the confirm step: the function copies it from Biblioman to our side once and gives our
- * address, so the reader's phone never loads it from Biblioman. Null when there is none (or the budget is used up).
- */
-export async function bibliomanPreviewCover(bibliomanId: string): Promise<string | null> {
-  if (!bibliomanEnabled() || !/^[0-9]{1,10}$/.test(bibliomanId)) return null;
-  const { data, error } = await supabase.functions.invoke<{ url?: string | null }>('biblioman', { body: { preview: bibliomanId } });
-  return error ? null : (data?.url ?? null);
+/** How long to wait before asking Biblioman for this text: null = don't, 0 = a pasted ISBN. */
+export function bibliomanDelay(query: string): number | null {
+  const delay = searchDelay(query);
+  if (delay === null || !bibliomanEnabled() || !asksBiblioman(query)) return null;
+  return delay && BIBLIOMAN_DEBOUNCE_MS;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// There is room in the budget again within 10 seconds: asking 4 times, 3.5 seconds apart, outlasts it.
+const BUSY_ATTEMPTS = 4;
+const BUSY_WAIT_MS = 3500;
+
+type Busy = { busy?: boolean };
+
+/**
+ * Asks our biblioman Edge Function, which keeps to Biblioman's request budget; again while it is used up, unless the
+ * answer is `enough` anyway or the reader has moved on (null).
+ */
+async function askBiblioman<T extends Busy>(
+  body: object,
+  { wait, signal, timeout, enough }: { wait: number; signal?: AbortSignal; timeout?: number; enough?: (data: T) => boolean },
+): Promise<T | null> {
+  for (let attempt = 1; ; attempt++) {
+    const { data, error } = await supabase.functions.invoke<T>('biblioman', { body, timeout });
+    if (error) throw error;
+    if (!data?.busy || enough?.(data) || attempt === BUSY_ATTEMPTS) return data;
+    await sleep(wait);
+    if (signal?.aborted) return null;
+  }
+}
+
+/** Search Biblioman. Slower than the other sources when it is busy, so Add shows theirs meanwhile (withBiblioman). */
+export async function searchBiblioman(query: string, signal?: AbortSignal, wait = BUSY_WAIT_MS): Promise<BookResult[]> {
+  if (!bibliomanEnabled() || !asksBiblioman(query)) return [];
+  const data = await askBiblioman<Busy & { books?: BookResult[] }>(
+    { q: query.trim() },
+    { wait, signal, timeout: BIBLIOMAN_TIMEOUT_MS, enough: (d) => !!d.books?.length },
+  );
+  return (data?.books ?? [])
+    .filter((b) => b.key && b.title && b.author)
+    .map((b) => ({ ...b, source: 'biblioman' as const, coverUrl: null }));
+}
+
+/**
+ * An edition's cover for the confirm step: the function copies it from Biblioman to our side once and gives our
+ * address, so the reader's phone never loads it from Biblioman. Null when there is none.
+ */
+export async function bibliomanPreviewCover(bibliomanId: string, signal?: AbortSignal, wait = BUSY_WAIT_MS): Promise<string | null> {
+  if (!bibliomanEnabled() || !/^[0-9]{1,10}$/.test(bibliomanId)) return null;
+  return (await askBiblioman<Busy & { url?: string | null }>({ preview: bibliomanId }, { wait, signal }))?.url ?? null;
+}
+
 /**
  * After a Biblioman edition is added: the function copies its cover to our side, once (Biblioman asked that readers'
- * phones don't load their server). If its request budget is used up, it tries once more a few seconds later; a book
- * without a cover just shows its typographic one.
+ * phones don't load their server). A book without a cover just shows its typographic one.
  */
-export async function keepBibliomanCover(storyId: string, wait = 4000): Promise<void> {
+export async function keepBibliomanCover(storyId: string, wait = BUSY_WAIT_MS): Promise<void> {
   if (!bibliomanEnabled()) return;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const { data, error } = await supabase.functions.invoke<{ cover_url?: string | null; busy?: boolean }>('biblioman', {
-      body: { cover: storyId },
-    });
-    if (error || !data?.busy) return;
-    await sleep(wait);
-  }
+  await askBiblioman({ cover: storyId }, { wait });
 }
 
 const MAX_RESULTS = 12;
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]/g, '');
 const sameBook = (b: BookResult) => `${norm(b.title)}|${norm(b.author.split(',')[0])}`;
 
-/**
- * All sources at once. Cyrillic text lists Biblioman's results first (the Bulgarian catalogue), then Google's (it
- * knows far more Bulgarian editions than Open Library), anything else Open Library's, then Google's, then
- * Biblioman's. The same title by the same author is shown once, from the source listed first. A source failing is
- * fine; only all of them failing is an error.
- */
-export async function searchBooks(
-  query: string,
-  signal?: AbortSignal,
-  google: (query: string) => Promise<BookResult[]> = searchGoogleBooks,
-  biblioman: (query: string) => Promise<BookResult[]> = searchBiblioman,
-): Promise<BookResult[]> {
-  const [ol, gb, bm] = await Promise.allSettled([searchOpenLibrary(query, signal), google(query), biblioman(query)]);
-  if (ol.status === 'rejected' && gb.status === 'rejected' && bm.status === 'rejected') throw ol.reason;
-  const fromOl = ol.status === 'fulfilled' ? ol.value : [];
-  const fromGb = gb.status === 'fulfilled' ? gb.value : [];
-  const fromBm = bm.status === 'fulfilled' ? bm.value : [];
-  const ordered = guessLanguage(query) === 'bg' ? [...fromBm, ...fromGb, ...fromOl] : [...fromOl, ...fromGb, ...fromBm];
+/** The same title by the same author once, from the source listed first. */
+function listed(books: BookResult[]): BookResult[] {
   const seen = new Set<string>();
-  return ordered
+  return books
     .filter((b) => {
       const id = sameBook(b);
       if (seen.has(id)) return false;
@@ -204,3 +206,28 @@ export async function searchBooks(
     })
     .slice(0, MAX_RESULTS);
 }
+
+/**
+ * Open Library and Google Books at once: Google's first for Cyrillic text (it knows far more Bulgarian editions than
+ * Open Library), else Open Library's. One source failing is fine; only both failing is an error. Biblioman is asked
+ * apart (searchBiblioman), so its request budget never holds these up.
+ */
+export async function searchBooks(
+  query: string,
+  signal?: AbortSignal,
+  google: (query: string) => Promise<BookResult[]> = searchGoogleBooks,
+): Promise<BookResult[]> {
+  const [ol, gb] = await Promise.allSettled([searchOpenLibrary(query, signal), google(query)]);
+  if (ol.status === 'rejected' && gb.status === 'rejected') throw ol.reason;
+  const fromOl = ol.status === 'fulfilled' ? ol.value : [];
+  const fromGb = gb.status === 'fulfilled' ? gb.value : [];
+  return listed(guessLanguage(query) === 'bg' ? [...fromGb, ...fromOl] : [...fromOl, ...fromGb]);
+}
+
+/** Of the editions found for a shorter text, those that fit what is typed now: they stay listed while it is searched. */
+export const stillFitting = (query: string, books: BookResult[]): BookResult[] =>
+  books.filter((b) => norm(`${b.title} ${b.author}`).includes(norm(query)));
+
+/** The other sources' results with Biblioman's: first for Cyrillic text (the Bulgarian catalogue), else last. */
+export const withBiblioman = (query: string, others: BookResult[], biblioman: BookResult[]): BookResult[] =>
+  listed(guessLanguage(query) === 'bg' ? [...biblioman, ...others] : [...others, ...biblioman]);

@@ -19,7 +19,7 @@ import { chaptersError, finishStory, setListened } from '@/lib/story';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useLookup } from '@/lib/useLookup';
-import { bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBooks, searchDelay, type BookResult, type BookSource } from '@/lib/sources';
+import { bibliomanDelay, bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBiblioman, searchBooks, searchDelay, stillFitting, withBiblioman, type BookResult, type BookSource } from '@/lib/sources';
 import {
   AO3_RATINGS,
   AO3_WARNINGS,
@@ -228,7 +228,7 @@ function friendly(e: unknown, t: Translate) {
 }
 
 // ---------------------------------------------------------------------------
-// Books: search Open Library and Google Books, then add. A book new to us needs one question:
+// Books: search Open Library, Google Books and Biblioman, then add. A book new to us needs one question:
 // how to split its discussions (Open Library doesn't know chapter counts).
 // ---------------------------------------------------------------------------
 
@@ -243,10 +243,17 @@ function AddBook({ initialQuery }: { initialQuery?: string }) {
   const q = query.trim();
   const delay = searchDelay(q);
   const search = useLookup(delay === null ? null : q, (signal) => searchBooks(q, signal), delay ?? 0);
+  // Biblioman after a longer pause, and slower when its budget is used up: its editions join the list when they come.
+  const bmDelay = bibliomanDelay(q);
+  const biblioman = useLookup(bmDelay === null ? null : q, (signal) => searchBiblioman(q, signal), bmDelay ?? 0);
   // While the next search loads (or if it fails), the last results stay on screen.
-  const results = delay === null ? [] : (search.data ?? search.previous ?? []);
-  const settled = search.data !== undefined || search.error !== undefined;
-  const error = search.error ? friendly(search.error, t) : '';
+  // Biblioman's stay too while it is asked again, if they fit the new text: a row that left and came back would put
+  // another one under the reader's finger.
+  const before = biblioman.previous ?? [];
+  const fromBiblioman = biblioman.data ?? (!search.data ? before : biblioman.loading ? stillFitting(q, before) : []);
+  const results = delay === null ? [] : withBiblioman(q, search.data ?? search.previous ?? [], fromBiblioman);
+  const settled = !biblioman.loading && (search.data !== undefined || search.error !== undefined);
+  const error = search.error && !biblioman.data?.length ? friendly(search.error, t) : '';
 
   if (picked) return <ConfirmBook book={picked} onCancel={() => setPicked(null)} />;
   if (manual) return <ManualBook initialTitle={query} onCancel={() => setManual(false)} />;
@@ -263,7 +270,7 @@ function AddBook({ initialQuery }: { initialQuery?: string }) {
         returnKeyType="search"
       />
       <T v="muted" style={{ fontSize: 12 }}>{t('add.openLibraryCredit')}</T>
-      {search.loading && <ActivityIndicator />}
+      {(search.loading || biblioman.loading) && <ActivityIndicator />}
       <ErrorText>{error}</ErrorText>
       {results.map((b) => (
         <BookRow key={`${b.source}:${b.key}`} book={b} onPick={setPicked} />
@@ -330,6 +337,9 @@ function BookRow({ book, onPick }: { book: BookResult; onPick: (b: BookResult) =
   );
 }
 
+// The longest that adding a book waits for its cover.
+const COVER_WAIT_MS = 3000;
+
 /**
  * Last step before adding a book: the edition language (rooms are per language), the reading
  * status, and for an edition new to Livami its chapter count (Open Library doesn't know it).
@@ -341,7 +351,7 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
   const [chosen, setLanguage] = useState<BookLanguage>(guessLanguage(book.title));
   const language: BookLanguage = bulgarianOnly ? 'bg' : chosen;
   // Its cover, copied to our side by the function (Biblioman's terms), so the reader sees which edition this is.
-  const preview = useLookup(bulgarianOnly ? `biblioman-cover:${book.key}` : null, () => bibliomanPreviewCover(book.key));
+  const preview = useLookup(bulgarianOnly ? `biblioman-cover:${book.key}` : null, (signal) => bibliomanPreviewCover(book.key, signal));
   const coverUrl = bulgarianOnly ? (preview.data ?? null) : book.coverUrl;
   const [chapters, setChapters] = useState('');
   const [split, setSplit] = useState<SplitKind>('chapter');
@@ -367,8 +377,12 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
       const story =
         existing ??
         (await createBook(book, split === 'pages' ? { pages: n } : { chapters: chapters.trim() ? n : null, label: split }, language));
-      // Copied to our side in the background (Biblioman's terms); the book is in the library either way.
-      if (book.source === 'biblioman' && !story.cover_url) void keepBibliomanCover(story.id).catch(() => undefined);
+      // Copied to our side (Biblioman's terms); the book is added either way. A cover already on screen is only copied
+      // inside our storage: wait for that, briefly, or the story's page opens without it. Any other goes on behind.
+      if (book.source === 'biblioman' && !story.cover_url) {
+        const kept = keepBibliomanCover(story.id).catch(() => undefined);
+        if (coverUrl) await Promise.race([kept, new Promise((resolve) => setTimeout(resolve, COVER_WAIT_MS))]);
+      }
       await finish(story, status, 'book', book.source, language, [], listened);
     } catch (e) {
       setError(friendly(e, t));

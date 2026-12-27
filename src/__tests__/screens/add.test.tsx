@@ -454,6 +454,119 @@ it('a fic from the Goodreads import comes with its title, author and status fill
   expect(screen.getByRole('button', { name: 'Finished' })).toBeSelected();
 });
 
+// PO, 27 Dec 2026: the story page opened before its cover was saved, and showed none until a reload.
+it('a Biblioman book’s cover shows on the confirm step, and on its page as soon as that opens', async () => {
+  jest.useRealTimers();
+  process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
+  const id = String(Date.now() % 1e9);
+  const answer = async (body: { q?: string; preview?: string; cover?: string }) => {
+    if (body.q) return { books: [{ key: id, source: 'biblioman', title: `Измислена ${run}`, author: 'Някой', year: 2020, pages: 300, coverUrl: null }] };
+    if (body.preview) return { url: `https://ours.example/bm-${id}.jpg` };
+    await new Promise((resolve) => setTimeout(resolve, 1000)); // a slow connection
+    const cover_url = `livami-cover:${body.cover}-bm.jpg`;
+    sql(`update public.stories set cover_url = '${cover_url}' where id = '${body.cover}';`);
+    return { cover_url };
+  };
+  const functions = jest
+    .spyOn(supabase, 'functions', 'get')
+    .mockReturnValue({ invoke: async (_: string, o: { body: object }) => ({ data: await answer(o.body), error: null }) } as unknown as typeof supabase.functions);
+  try {
+    const routes = { index: () => <Text>home</Text>, add: AddStory, 'finished/[id]': FinishedScreen, 'story/[id]': StoryScreen };
+    await renderScreen('en', routes, '/add');
+    await fireEvent.changeText(await screen.findByLabelText('Search'), `Измислена ${run}`);
+    await fireEvent.press(await screen.findByRole('button', { name: `Add: Измислена ${run}` }, { timeout: 5000 }));
+    await waitFor(() => expect(screen.getByLabelText(`Измислена ${run} cover`).props.source).toEqual({ uri: `https://ours.example/bm-${id}.jpg` }));
+    await fireEvent.changeText(await screen.findByLabelText('Chapters', {}, { timeout: 8000 }), '3');
+    await pressAdd();
+    expect(await screen.findByTestId('story-title', {}, { timeout: 8000 })).toBeOnTheScreen();
+    expect(screen.getByLabelText(`Измислена ${run} cover`).props.source?.uri).toMatch(/public-covers\/.*-bm\.jpg$/);
+  } finally {
+    functions.mockRestore();
+    process.env.EXPO_PUBLIC_BIBLIOMAN = 'off';
+  }
+});
+
+// 27 Dec 2026: a pause after each letter spent Biblioman's 3 requests on "Вре", "Врем"…, so the whole title found nothing.
+it('typing slowly asks Biblioman once, for the whole title; the other sources show meanwhile', async () => {
+  jest.useRealTimers();
+  process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
+  const title = `Бавна ${run}`;
+  docs = [{ key: `/works/OLSLOW${run}W`, title: `${title} (друго издание)`, author_name: ['Друг'], first_publish_year: 2001 }];
+  const asked: string[] = [];
+  const invoke = async (_: string, o: { body: { q: string } }) => {
+    asked.push(o.body.q);
+    return { data: { books: [{ key: '102', source: 'biblioman', title, author: 'Някой', year: 2020, pages: 300, coverUrl: null }] }, error: null };
+  };
+  const functions = jest.spyOn(supabase, 'functions', 'get').mockReturnValue({ invoke } as unknown as typeof supabase.functions);
+  try {
+    await open('en');
+    const field = await screen.findByLabelText('Search');
+    for (const typed of ['Бав', 'Бавн', 'Бавна', title]) {
+      await fireEvent.changeText(field, typed);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+    }
+    expect(await screen.findByRole('button', { name: `Add: ${title} (друго издание)` })).toBeOnTheScreen();
+    expect(asked).toEqual([]);
+    expect(await screen.findByRole('button', { name: `Add: ${title}` }, { timeout: 5000 })).toBeOnTheScreen();
+    expect(asked).toEqual([title]);
+  } finally {
+    functions.mockRestore();
+    process.env.EXPO_PUBLIC_BIBLIOMAN = 'off';
+  }
+});
+
+it('a Biblioman edition already listed stays while the reader types the rest of its title', async () => {
+  jest.useRealTimers();
+  process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
+  const title = `Трайна ${run}`;
+  docs = [{ key: `/works/OLSTAY${run}W`, title: `${title} (друго издание)`, author_name: ['Друг'], first_publish_year: 2001 }];
+  const books = [
+    { key: '103', source: 'biblioman', title, author: 'Някой', year: 2020, pages: 300, coverUrl: null },
+    { key: '104', source: 'biblioman', title: 'Трайност', author: 'Някой', year: 2020, pages: 300, coverUrl: null },
+  ];
+  const invoke = jest.fn(async () => ({ data: { books }, error: null }));
+  const functions = jest.spyOn(supabase, 'functions', 'get').mockReturnValue({ invoke } as unknown as typeof supabase.functions);
+  try {
+    await open('en');
+    const field = await screen.findByLabelText('Search');
+    await fireEvent.changeText(field, 'Трайн');
+    await screen.findByRole('button', { name: `Add: ${title}` }, { timeout: 5000 });
+    await screen.findByRole('button', { name: `Add: ${title} (друго издание)` });
+    await fireEvent.changeText(field, title);
+    // The other sources have answered for the whole title; Biblioman hasn't been asked yet.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: `Add: ${title}` })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add: Трайност' })).toBeNull();
+  } finally {
+    functions.mockRestore();
+    process.env.EXPO_PUBLIC_BIBLIOMAN = 'off';
+  }
+});
+
+it('"No books found" waits for Biblioman’s answer', async () => {
+  jest.useRealTimers();
+  process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
+  let answer!: () => void;
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  const invoke = jest.fn(async () => {
+    await answered;
+    return { data: { books: [] }, error: null };
+  });
+  const functions = jest.spyOn(supabase, 'functions', 'get').mockReturnValue({ invoke } as unknown as typeof supabase.functions);
+  try {
+    await open('en');
+    await fireEvent.changeText(await screen.findByLabelText('Search'), `Няма ${run}`);
+    await waitFor(() => expect(invoke).toHaveBeenCalled(), { timeout: 5000 });
+    expect(screen.queryByText('No books found')).toBeNull();
+    answer();
+    expect(await screen.findByText('No books found', {}, { timeout: 5000 })).toBeOnTheScreen();
+  } finally {
+    functions.mockRestore();
+    process.env.EXPO_PUBLIC_BIBLIOMAN = 'off';
+  }
+});
+
 describe('the story_added event', () => {
   let tracked: jest.SpyInstance;
   beforeEach(() => {
