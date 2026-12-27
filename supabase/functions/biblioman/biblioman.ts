@@ -20,6 +20,9 @@ export type BibliomanBook = {
   chapters: number | null;
 };
 
+/** An edition as we keep it (biblioman_cache), with its cover's address on Biblioman, which never goes to the app. */
+export type KeptBook = BibliomanBook & { cover: string | null };
+
 type Raw = {
   id?: number | string;
   title?: string | null;
@@ -41,15 +44,19 @@ export function cleanQuery(input: unknown): string | null {
   return q.length >= MIN_CHARS && q.length <= MAX_CHARS ? q : null;
 }
 
-// Bumped when what we keep from an answer changes (v2, 27 Dec 2026: chapters from the table of contents), so week-old
-// answers without it aren't served.
-const CACHE_VERSION = 'v2';
+// Bumped when what we keep from an answer changes (v2, 27 Dec 2026: chapters from the table of contents; v3, the same
+// day: the cover's address), so week-old answers without it aren't served.
+const CACHE_VERSION = 'v3';
 
 /** The cache key for a search: case and spacing don't make a different search. */
 export const cacheKey = (q: string) => `${CACHE_VERSION}:${q.toLowerCase()}`;
 
-/** Where to download a cover from: its own address, plus "please" for Biblioman's bot check (their instruction). */
-export const coverDownloadUrl = (image: string) => `${image}?please`;
+/**
+ * Where to download a cover from: its own address, a file name, and "please" for Biblioman's bot check (their
+ * instruction). The file name can be anything, and their own pages always have one: without it, "….300.jpg?please"
+ * gets past the bot check only to answer 404 (27 Dec 2026).
+ */
+export const coverDownloadUrl = (image: string) => `${image}/cover.${image.split('.').pop()}?please`;
 
 /** Biblioman's search address for a text, or an ISBN search when the text is one. */
 export function searchUrl(q: string): string {
@@ -70,8 +77,11 @@ const numberOf = (v: string | number | null | undefined) => {
   return Number.isInteger(n) && n > 0 ? n : null;
 };
 
-/** Biblioman's search answer as BookResults; entries without a title or an author are dropped. At most 10. */
-export function mapResults(body: unknown): BibliomanBook[] {
+/**
+ * Biblioman's search answer as BookResults, with their covers' addresses for ourselves; entries without a title or an
+ * author are dropped. At most 10.
+ */
+export function mapResults(body: unknown): KeptBook[] {
   const results = (body as { results?: Raw[] } | null)?.results ?? [];
   return results
     .filter((b) => numberOf(b.id) && b.title?.trim() && b.author?.trim())
@@ -88,8 +98,21 @@ export function mapResults(body: unknown): BibliomanBook[] {
         coverUrl: null,
         publisher: b.publisher?.trim().slice(0, 120) || null,
         chapters: chaptersFromToc(b.toc),
+        cover: coverOf(b),
       };
     });
+}
+
+/** Kept editions as the app gets them: without Biblioman's cover addresses. */
+export const forApp = (books: KeptBook[]): BibliomanBook[] => books.map(({ cover: _cover, ...book }) => book);
+
+/**
+ * The cover address a kept search answer gave for an edition: null when the edition has no cover, undefined when we
+ * don't know. Knowing it saves one of the few requests we may make.
+ */
+export function keptCover(rows: { books: unknown }[] | null, id: string): string | null | undefined {
+  const books = (rows ?? []).flatMap((r) => (Array.isArray(r.books) ? (r.books as Partial<KeptBook>[]) : []));
+  return books.find((b) => b.key === id && b.cover !== undefined)?.cover;
 }
 
 // "Глава 1", "Глава първа", "Chapter 3", or a line that is only a number ("1", "12.", "IV").

@@ -144,32 +144,40 @@ export async function searchBiblioman(query: string): Promise<BookResult[]> {
   }
 }
 
-/**
- * An edition's cover for the confirm step: the function copies it from Biblioman to our side once and gives our
- * address, so the reader's phone never loads it from Biblioman. Null when there is none (or the budget is used up).
- */
-export async function bibliomanPreviewCover(bibliomanId: string): Promise<string | null> {
-  if (!bibliomanEnabled() || !/^[0-9]{1,10}$/.test(bibliomanId)) return null;
-  const { data, error } = await supabase.functions.invoke<{ url?: string | null }>('biblioman', { body: { preview: bibliomanId } });
-  return error ? null : (data?.url ?? null);
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// The shared budget is 3 requests in any 10 seconds, so there is room again within 10: asking 4 times, 3.5 seconds
+// apart, outlasts it.
+const BUSY_ATTEMPTS = 4;
+const BUSY_WAIT_MS = 3500;
+
+/** Asks the function for a cover, again while its request budget is used up; stops when the reader has moved on. */
+async function askForCover<T extends { busy?: boolean }>(body: object, wait: number, signal?: AbortSignal): Promise<T | null> {
+  for (let attempt = 1; ; attempt++) {
+    const { data, error } = await supabase.functions.invoke<T>('biblioman', { body });
+    if (error) return null;
+    if (!data?.busy || attempt === BUSY_ATTEMPTS) return data;
+    await sleep(wait);
+    if (signal?.aborted) return null;
+  }
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/**
+ * An edition's cover for the confirm step: the function copies it from Biblioman to our side once and gives our
+ * address, so the reader's phone never loads it from Biblioman. Null when there is none.
+ */
+export async function bibliomanPreviewCover(bibliomanId: string, signal?: AbortSignal, wait = BUSY_WAIT_MS): Promise<string | null> {
+  if (!bibliomanEnabled() || !/^[0-9]{1,10}$/.test(bibliomanId)) return null;
+  return (await askForCover<{ url?: string | null; busy?: boolean }>({ preview: bibliomanId }, wait, signal))?.url ?? null;
+}
 
 /**
  * After a Biblioman edition is added: the function copies its cover to our side, once (Biblioman asked that readers'
- * phones don't load their server). If its request budget is used up, it tries once more a few seconds later; a book
- * without a cover just shows its typographic one.
+ * phones don't load their server). A book without a cover just shows its typographic one.
  */
-export async function keepBibliomanCover(storyId: string, wait = 4000): Promise<void> {
+export async function keepBibliomanCover(storyId: string, wait = BUSY_WAIT_MS): Promise<void> {
   if (!bibliomanEnabled()) return;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const { data, error } = await supabase.functions.invoke<{ cover_url?: string | null; busy?: boolean }>('biblioman', {
-      body: { cover: storyId },
-    });
-    if (error || !data?.busy) return;
-    await sleep(wait);
-  }
+  await askForCover({ cover: storyId }, wait);
 }
 
 const MAX_RESULTS = 12;

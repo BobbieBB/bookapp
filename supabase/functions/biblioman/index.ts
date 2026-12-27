@@ -5,8 +5,8 @@
 // verify_jwt stays on (the default), so only requests with a reader's session get in.
 //
 //   { q }      → { books, busy? }   search (busy: the budget was used up; try again shortly)
-//   { preview } → { url }           an edition's cover (Biblioman id) for the confirm step, copied to our side once
-//   { cover }  → { cover_url }      a Biblioman book's cover (story id), from that copy or from Biblioman, once
+//   { preview } → { url, busy? }    an edition's cover (Biblioman id) for the confirm step, copied to our side once
+//   { cover }  → { cover_url, busy? }  a Biblioman book's cover (story id), from that copy or from Biblioman, once
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import {
@@ -19,6 +19,8 @@ import {
   coverFileName,
   coverOf,
   extensionOf,
+  forApp,
+  keptCover,
   mapResults,
   previewFileName,
   searchUrl,
@@ -74,15 +76,33 @@ Deno.serve(async (req) => {
     return data?.find((f) => /^bm-[0-9]+\.(jpg|png|webp)$/.test(f.name) && f.name.startsWith(`bm-${id}.`))?.name ?? null;
   };
 
-  /** Copy an edition's cover from Biblioman to our bucket as bm-<id>.<ext>: two requests from the shared budget. */
+  /** The cover address this week's searches gave for an edition (null: it has none; undefined: we don't know). */
+  const coverFromSearch = async (id: string) => {
+    const { data } = await db
+      .from('biblioman_cache')
+      .select('books')
+      .contains('books', JSON.stringify([{ key: id }]))
+      .gt('fetched_at', new Date(Date.now() - WEEK_MS).toISOString())
+      .order('fetched_at', { ascending: false })
+      .limit(5);
+    return keptCover(data, id);
+  };
+
+  /**
+   * Copy an edition's cover from Biblioman to our bucket as bm-<id>.<ext>: one request from the shared budget when a
+   * search already gave the cover's address (the usual case: the reader just searched), otherwise two.
+   */
   const copyFromBiblioman = async (id: string): Promise<{ name: string | null; busy?: boolean }> => {
-    if (!(await takeSlot())) return { name: null, busy: true };
-    const info = await get(bookUrl(`${id}#bg`)!);
-    if (!info?.ok) {
-      console.error('Biblioman book answer', id, info?.status ?? 'no answer');
-      return { name: null };
+    let image = await coverFromSearch(id);
+    if (image === undefined) {
+      if (!(await takeSlot())) return { name: null, busy: true };
+      const info = await get(bookUrl(`${id}#bg`)!);
+      if (!info?.ok) {
+        console.error('Biblioman book answer', id, info?.status ?? 'no answer');
+        return { name: null };
+      }
+      image = coverOf(await info.json().catch(() => null));
     }
-    const image = coverOf(await info.json().catch(() => null));
     if (!image) {
       console.log('Biblioman book has no cover we can use', id);
       return { name: null };
@@ -112,8 +132,10 @@ Deno.serve(async (req) => {
   if (body.preview !== undefined) {
     const id = bibliomanId(body.preview);
     if (!id) return json(400, { error: 'preview must be a Biblioman book id' });
-    const name = (await copied(id)) ?? (await copyFromBiblioman(id)).name;
-    return json(200, { url: name ? covers.getPublicUrl(name).data.publicUrl : null });
+    const kept = await copied(id);
+    const { name, busy } = kept ? { name: kept } : await copyFromBiblioman(id);
+    // busy: the budget is used up for now, so the app asks again shortly instead of showing no cover.
+    return json(200, { url: name ? covers.getPublicUrl(name).data.publicUrl : null, ...(busy && { busy }) });
   }
 
   // Search.
@@ -122,8 +144,8 @@ Deno.serve(async (req) => {
     if (!q) return json(400, { error: 'q must be 3 to 200 characters' });
     const key = cacheKey(q);
     const { data: cached } = await db.from('biblioman_cache').select('books, fetched_at').eq('query', key).maybeSingle();
-    if (cached && Date.now() - Date.parse(cached.fetched_at) < WEEK_MS) return json(200, { books: cached.books });
-    if (!(await takeSlot())) return json(200, { books: cached?.books ?? [], busy: true });
+    if (cached && Date.now() - Date.parse(cached.fetched_at) < WEEK_MS) return json(200, { books: forApp(cached.books) });
+    if (!(await takeSlot())) return json(200, { books: forApp(cached?.books ?? []), busy: true });
 
     const res = await get(searchUrl(q));
     if (!res) return json(502, { error: 'Biblioman did not answer' });
@@ -133,7 +155,7 @@ Deno.serve(async (req) => {
     }
     const books = mapResults(await res.json().catch(() => null));
     await db.from('biblioman_cache').upsert({ query: key, books, fetched_at: new Date().toISOString() });
-    return json(200, { books });
+    return json(200, { books: forApp(books) });
   }
 
   // A cover, copied once for a book added from Biblioman.

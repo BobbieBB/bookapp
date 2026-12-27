@@ -1,7 +1,8 @@
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { asksBiblioman, guessLanguage, isbnOf, normaliseAo3Link, searchBooks, searchDelay, type BookResult } from '../sources';
+import { supabase } from '../supabase';
+import { asksBiblioman, bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBooks, searchDelay, type BookResult } from '../sources';
 
 describe('normaliseAo3Link', () => {
   it.each([
@@ -201,5 +202,53 @@ describe('searchBooks', () => {
     expect(asksBiblioman('Тютюн')).toBe(true);
     expect(asksBiblioman('978-954-0-12345-6')).toBe(true);
     expect(asksBiblioman('the hobbit')).toBe(false);
+  });
+});
+
+describe('a Biblioman cover while the shared request budget is used up', () => {
+  let answers: object[];
+  const invoke = jest.fn(async (_name: string, _options: object) => ({ data: answers.length > 1 ? answers.shift() : answers[0], error: null }));
+
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
+    invoke.mockClear();
+    jest.spyOn(supabase, 'functions', 'get').mockReturnValue({ invoke } as unknown as typeof supabase.functions);
+  });
+  afterEach(() => {
+    process.env.EXPO_PUBLIC_BIBLIOMAN = 'off';
+    jest.restoreAllMocks();
+  });
+
+  it('the confirm step asks again until there is room', async () => {
+    answers = [{ url: null, busy: true }, { url: null, busy: true }, { url: 'https://ours.example/bm-101.jpg' }];
+    expect(await bibliomanPreviewCover('101', undefined, 1)).toBe('https://ours.example/bm-101.jpg');
+    expect(invoke).toHaveBeenCalledTimes(3);
+  });
+
+  it('an edition without a cover is asked about once', async () => {
+    answers = [{ url: null }];
+    expect(await bibliomanPreviewCover('101', undefined, 1)).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up after a while', async () => {
+    answers = [{ url: null, busy: true }];
+    expect(await bibliomanPreviewCover('101', undefined, 1)).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(4);
+  });
+
+  it('stops asking once the reader has left the confirm step', async () => {
+    answers = [{ url: null, busy: true }];
+    const left = new AbortController();
+    const asked = bibliomanPreviewCover('101', left.signal, 20);
+    left.abort();
+    expect(await asked).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('an added book’s cover is asked for again too', async () => {
+    answers = [{ cover_url: null, busy: true }, { cover_url: null, busy: true }, { cover_url: 'livami-cover:x' }];
+    await keepBibliomanCover('00000000-0000-0000-0000-000000000001', 1);
+    expect(invoke).toHaveBeenCalledTimes(3);
   });
 });

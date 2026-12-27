@@ -10,6 +10,8 @@ import {
   coverDownloadUrl,
   coverOf,
   extensionOf,
+  forApp,
+  keptCover,
   mapResults,
   previewFileName,
   searchUrl,
@@ -35,7 +37,7 @@ describe('addresses', () => {
 
   it('the same search, whatever its case', () => {
     expect(cacheKey('Измислена')).toBe(cacheKey('измислена'));
-    expect(cacheKey('Тест')).toBe('v2:тест');
+    expect(cacheKey('Тест')).toBe('v3:тест');
     expect(cleanQuery('  Из   мислена ')).toBe('Из мислена');
     expect(cleanQuery('аб')).toBeNull();
   });
@@ -48,7 +50,7 @@ describe('addresses', () => {
 });
 
 describe('mapResults', () => {
-  it('maps editions, without Biblioman cover links, and drops ones without a title or an author', () => {
+  it('maps editions, keeping the cover address for ourselves, and drops ones without a title or an author', () => {
     const body = {
       results: [
         {
@@ -75,11 +77,39 @@ describe('mapResults', () => {
         coverUrl: null,
         publisher: 'Измислено издателство',
         chapters: null,
+        cover: 'https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.jpg',
       },
-      { key: '103', source: 'biblioman', title: 'Странна година', author: 'Някой', year: null, pages: null, coverUrl: null, publisher: null, chapters: null },
+      { key: '103', source: 'biblioman', title: 'Странна година', author: 'Някой', year: null, pages: null, coverUrl: null, publisher: null, chapters: null, cover: null },
     ]);
     expect(mapResults(null)).toEqual([]);
     expect(mapResults({ results: Array.from({ length: 30 }, (_, i) => ({ id: i + 1, title: 'Т', author: 'А' })) })).toHaveLength(10);
+  });
+});
+
+describe('the cover address a search already gave', () => {
+  const kept = mapResults({
+    results: [
+      { id: 101, title: 'Измислена книга', author: 'Измислен Автор', urls: { coverSmall: '/thumb/covers/0/1/0/1/101-x.300.jpg' } },
+      { id: 102, title: 'Без корица', author: 'Някой' },
+    ],
+  });
+
+  it('never goes to the app', () => {
+    expect(JSON.stringify(forApp(kept))).not.toContain('chitanka.info');
+    expect(forApp(kept).map((b) => b.key)).toEqual(['101', '102']);
+  });
+
+  it('is found by edition, so the edition isn’t asked for again', () => {
+    expect(keptCover([{ books: kept }], '101')).toBe('https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.jpg');
+  });
+
+  it('tells "has no cover" (null) from "not known" (undefined)', () => {
+    expect(keptCover([{ books: kept }], '102')).toBeNull();
+    expect(keptCover([{ books: kept }], '999')).toBeUndefined();
+    expect(keptCover([], '101')).toBeUndefined();
+    expect(keptCover(null, '101')).toBeUndefined();
+    // Kept before covers were (v2): not known.
+    expect(keptCover([{ books: forApp(kept) }], '101')).toBeUndefined();
   });
 });
 
@@ -130,9 +160,12 @@ it('a cover copied before adding is named for the edition; only Biblioman ids ar
   expect(bibliomanId(24660)).toBeNull();
 });
 
-it('downloads a cover with "please", past their bot check', () => {
+it('downloads a cover with a file name before "please": without one Biblioman answers 404', () => {
   expect(coverDownloadUrl('https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.jpg')).toBe(
-    'https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.jpg?please',
+    'https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.jpg/cover.jpg?please',
+  );
+  expect(coverDownloadUrl('https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.png')).toBe(
+    'https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.png/cover.png?please',
   );
 });
 

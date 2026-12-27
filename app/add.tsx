@@ -330,6 +330,9 @@ function BookRow({ book, onPick }: { book: BookResult; onPick: (b: BookResult) =
   );
 }
 
+// The longest that adding a book waits for its cover.
+const COVER_WAIT_MS = 3000;
+
 /**
  * Last step before adding a book: the edition language (rooms are per language), the reading
  * status, and for an edition new to Livami its chapter count (Open Library doesn't know it).
@@ -341,7 +344,7 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
   const [chosen, setLanguage] = useState<BookLanguage>(guessLanguage(book.title));
   const language: BookLanguage = bulgarianOnly ? 'bg' : chosen;
   // Its cover, copied to our side by the function (Biblioman's terms), so the reader sees which edition this is.
-  const preview = useLookup(bulgarianOnly ? `biblioman-cover:${book.key}` : null, () => bibliomanPreviewCover(book.key));
+  const preview = useLookup(bulgarianOnly ? `biblioman-cover:${book.key}` : null, (signal) => bibliomanPreviewCover(book.key, signal));
   const coverUrl = bulgarianOnly ? (preview.data ?? null) : book.coverUrl;
   const [chapters, setChapters] = useState('');
   const [split, setSplit] = useState<SplitKind>('chapter');
@@ -367,8 +370,12 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
       const story =
         existing ??
         (await createBook(book, split === 'pages' ? { pages: n } : { chapters: chapters.trim() ? n : null, label: split }, language));
-      // Copied to our side in the background (Biblioman's terms); the book is in the library either way.
-      if (book.source === 'biblioman' && !story.cover_url) void keepBibliomanCover(story.id).catch(() => undefined);
+      // Copied to our side (Biblioman's terms); the book is added either way. A cover already on screen is only copied
+      // inside our storage: wait for that, briefly, or the story's page opens without it. Any other goes on behind.
+      if (book.source === 'biblioman' && !story.cover_url) {
+        const kept = keepBibliomanCover(story.id).catch(() => undefined);
+        if (coverUrl) await Promise.race([kept, new Promise((resolve) => setTimeout(resolve, COVER_WAIT_MS))]);
+      }
       await finish(story, status, 'book', book.source, language, [], listened);
     } catch (e) {
       setError(friendly(e, t));

@@ -454,6 +454,38 @@ it('a fic from the Goodreads import comes with its title, author and status fill
   expect(screen.getByRole('button', { name: 'Finished' })).toBeSelected();
 });
 
+// PO, 27 Dec 2026: the story page opened before its cover was saved, and showed none until a reload.
+it('a Biblioman book’s cover shows on the confirm step, and on its page as soon as that opens', async () => {
+  jest.useRealTimers();
+  process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
+  const id = String(Date.now() % 1e9);
+  const answer = async (body: { q?: string; preview?: string; cover?: string }) => {
+    if (body.q) return { books: [{ key: id, source: 'biblioman', title: `Измислена ${run}`, author: 'Някой', year: 2020, pages: 300, coverUrl: null }] };
+    if (body.preview) return { url: `https://ours.example/bm-${id}.jpg` };
+    await new Promise((resolve) => setTimeout(resolve, 1000)); // a slow connection
+    const cover_url = `livami-cover:${body.cover}-bm.jpg`;
+    sql(`update public.stories set cover_url = '${cover_url}' where id = '${body.cover}';`);
+    return { cover_url };
+  };
+  const functions = jest
+    .spyOn(supabase, 'functions', 'get')
+    .mockReturnValue({ invoke: async (_: string, o: { body: object }) => ({ data: await answer(o.body), error: null }) } as unknown as typeof supabase.functions);
+  try {
+    const routes = { index: () => <Text>home</Text>, add: AddStory, 'finished/[id]': FinishedScreen, 'story/[id]': StoryScreen };
+    await renderScreen('en', routes, '/add');
+    await fireEvent.changeText(await screen.findByLabelText('Search'), `Измислена ${run}`);
+    await fireEvent.press(await screen.findByRole('button', { name: `Add: Измислена ${run}` }, { timeout: 5000 }));
+    await waitFor(() => expect(screen.getByLabelText(`Измислена ${run} cover`).props.source).toEqual({ uri: `https://ours.example/bm-${id}.jpg` }));
+    await fireEvent.changeText(await screen.findByLabelText('Chapters', {}, { timeout: 8000 }), '3');
+    await pressAdd();
+    expect(await screen.findByTestId('story-title', {}, { timeout: 8000 })).toBeOnTheScreen();
+    expect(screen.getByLabelText(`Измислена ${run} cover`).props.source?.uri).toMatch(/public-covers\/.*-bm\.jpg$/);
+  } finally {
+    functions.mockRestore();
+    process.env.EXPO_PUBLIC_BIBLIOMAN = 'off';
+  }
+});
+
 describe('the story_added event', () => {
   let tracked: jest.SpyInstance;
   beforeEach(() => {
