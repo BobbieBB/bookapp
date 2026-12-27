@@ -905,3 +905,11 @@ Testing on the preview, the PO found a Biblioman edition showed no cover and sug
 - **Chapters:** Biblioman's table of contents is free text. When its lines are plainly chapters ("Глава 1", "Глава първа", "Chapter 3", or lines that are only a number or a Roman numeral), at least 3 of them, the count is suggested as "N · по съдържанието в Библиоман", after other Livami readers' count. Collections and essays (named lines) suggest nothing; the reader always checks it.
 
 Fix (27 Dec 2026): cover downloads from Biblioman now also carry `?please` (their bot check stopped them without it), and the search cache key is versioned (`v2:`) so answers kept from before the chapter suggestion aren't served without it. The function logs why a cover couldn't be copied. The search footer credits Biblioman too.
+
+## Moderator: hide or delete a book (PO, 27 Dec 2026)
+
+The PO thought she had added the same book twice and wanted to delete one. On every story page an admin now sees a "Moderator" card: who added it and when ("You added it" when it was her), how many have it in their library, and how many comments and reviews it has (`admin_story_facts`, admins only). Two actions, both asked again inline:
+- **Hide** (and show again): `stories.is_hidden`, which admins could already set. Readers who have it keep it; nobody new finds it. For a duplicate others already read.
+- **Delete for good** (`admin_delete_story`): only while nobody else has it in a library and nothing was written about it; otherwise the database refuses and the card explains why. Deleting would take others' progress, journal and readings with it.
+
+Merging two duplicates that both have readers (moving their progress and discussions to one) is a later step if it's needed. Readers can already take any story out of their own library (status menu → "Remove from my library", PO 27 Nov 2026).
