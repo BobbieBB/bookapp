@@ -22,3 +22,34 @@ export async function fetchNumbers(weeks: number): Promise<WeekNumbers[]> {
   if (error) throw error;
   return (data ?? []) as WeekNumbers[];
 }
+
+/** What a moderator sees about a story before hiding or deleting it (admin_story_facts refuses everyone else). */
+export type StoryFacts = {
+  added_by: string | null;
+  added_by_me: boolean;
+  added_at: string;
+  readers: number;
+  other_readers: number;
+  comments: number;
+  reviews: number;
+  /** Nobody else reads it and nothing was written about it: it can be deleted for good. */
+  can_delete: boolean;
+};
+
+export async function storyFacts(storyId: string): Promise<StoryFacts> {
+  const { data, error } = await supabase.rpc('admin_story_facts', { p_story: storyId });
+  if (error) throw error;
+  return (data as StoryFacts[])[0];
+}
+
+/** Delete a story for good; the database refuses when others read it or wrote about it. */
+export async function deleteStory(storyId: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_delete_story', { p_story: storyId });
+  if (error) throw error;
+}
+
+/** Hide a story from everyone but its readers' own libraries, or show it again. */
+export async function setStoryHidden(storyId: string, hidden: boolean): Promise<void> {
+  const { error } = await supabase.from('stories').update({ is_hidden: hidden }).eq('id', storyId);
+  if (error) throw error;
+}

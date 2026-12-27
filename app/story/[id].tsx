@@ -5,6 +5,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'r
 
 import { ChapterSuggestions } from '@/components/ChapterSuggestions';
 import { BibliomanCredit } from '@/components/BibliomanCredit';
+import { AdminStoryTools } from '@/components/AdminStoryTools';
 import { BookReviews } from '@/components/BookReviews';
 import { Journal } from '@/components/Journal';
 import { Readings } from '@/components/Readings';
@@ -66,7 +67,7 @@ const isWarning = (v: string): v is (typeof AO3_WARNINGS)[number] => AO3_WARNING
 export default function StoryScreen() {
   const { c } = useTheme();
   const t = useT();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = session?.user.id;
   const [version, setVersion] = useState(0);
@@ -103,6 +104,7 @@ export default function StoryScreen() {
             />
           ) : null}
           {shown.story.kind === 'book' ? <BookReviews storyId={shown.story.id} version={version} /> : null}
+          {profile?.is_admin ? <AdminStoryTools storyId={shown.story.id} hidden={shown.story.is_hidden} onChanged={reload} /> : null}
         </>
       ) : page.error instanceof StoryUnavailable ? (
         <View style={{ gap: space.m }}>
