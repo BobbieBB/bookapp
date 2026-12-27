@@ -16,6 +16,8 @@ export type BibliomanBook = {
   /** Never Biblioman's own link: covers are copied to our side when a book is added. */
   coverUrl: null;
   publisher: string | null;
+  /** Chapters counted from Biblioman's table of contents, when it lists them ("Глава 1"…); a suggestion only. */
+  chapters: number | null;
 };
 
 type Raw = {
@@ -26,6 +28,7 @@ type Raw = {
   publishingYear?: string | number | null;
   pageCount?: string | number | null;
   urls?: { cover?: string | null; coverSmall?: string | null } | null;
+  toc?: string | null;
 };
 
 const MIN_CHARS = 3;
@@ -77,8 +80,29 @@ export function mapResults(body: unknown): BibliomanBook[] {
         pages: numberOf(b.pageCount),
         coverUrl: null,
         publisher: b.publisher?.trim().slice(0, 120) || null,
+        chapters: chaptersFromToc(b.toc),
       };
     });
+}
+
+// "Глава 1", "Глава първа", "Chapter 3", or a line that is only a number ("1", "12.", "IV").
+const CHAPTER_LINE = /^(глава|chapter|ch\.)\s+\S+/iu;
+const NUMBER_LINE = /^(\d{1,3}|[IVXLC]{1,7})[.)]?$/u;
+
+/**
+ * Chapters in Biblioman's table of contents, a free-text field (their e-mail of 20 Dec 2026): counted only when its
+ * lines are plainly chapters, at least 3 of them; anything else (stories in a collection, essays) gives null.
+ */
+export function chaptersFromToc(toc: string | null | undefined): number | null {
+  if (!toc) return null;
+  const lines = toc
+    .split(/\r?\n/)
+    .map((l) => l.replace(/[*_#>\t]/g, ' ').trim())
+    .filter(Boolean);
+  const named = lines.filter((l) => CHAPTER_LINE.test(l)).length;
+  const numbered = lines.filter((l) => NUMBER_LINE.test(l)).length;
+  const n = Math.max(named, numbered);
+  return n >= 3 && n <= 500 ? n : null;
 }
 
 /** The 300px cover of one edition, on Biblioman's own host only (its links may be relative). */
@@ -97,6 +121,15 @@ export const extensionOf = (contentType: string | null) => TYPES[(contentType ??
 
 /** A cover file's name in the public-covers bucket: "<story id>-bm.<ext>" (stories.cover_url's rule). */
 export const coverFileName = (storyId: string, ext: string) => `${storyId}-bm.${ext}`;
+
+/**
+ * An edition's cover copied before anyone adds it (shown on the confirm step): "bm-<Biblioman id>.<ext>". When the
+ * book is added, this copy is copied again inside our storage to the story's own name, so Biblioman is asked once.
+ */
+export const previewFileName = (bibliomanId: string, ext: string) => `bm-${bibliomanId}.${ext}`;
+
+/** A Biblioman book id a reader may send ("24660"), or null. */
+export const bibliomanId = (value: unknown) => (typeof value === 'string' && /^[0-9]{1,10}$/.test(value) ? value : null);
 
 /**
  * Web pages that may call this function from a browser (CORS): the web app, its preview deployments

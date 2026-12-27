@@ -1,7 +1,8 @@
 // Chapter counts suggested for a book (PO, 28 Nov 2026: looking every count up by hand is tiresome). Neither Open
-// Library nor Google Books gives a chapter count, so we suggest from two places and the reader confirms:
+// Library nor Google Books gives a chapter count, so we suggest from three places and the reader confirms:
 //   - other Livami readers: the count already set on this book in another language or edition, or under the
 //     same title and author;
+//   - Biblioman: a Bulgarian edition's table of contents, when it plainly lists chapters;
 //   - Open Library: an edition's table of contents, where a library catalogued one (many books have none).
 // Each is only a suggestion, shown with where it comes from; the reader checks it against their own copy.
 import { Platform } from 'react-native';
@@ -10,13 +11,15 @@ import { APP_NAME, APP_VERSION, openLibraryUrl, PROJECT_URL } from './config';
 import { likeness, normalise } from './sameFic';
 import { supabase } from './supabase';
 
-export type ChapterSuggestion = { count: number; from: 'livami' | 'open_library' };
+export type ChapterSuggestion = { count: number; from: 'livami' | 'biblioman' | 'open_library' };
 
 export type BookForSuggestions = {
   title: string;
   author: string;
   /** Open Library work key ("/works/OL123W") when the book came from Open Library. */
   olWork?: string | null;
+  /** The count Biblioman's table of contents gave, for a Biblioman edition (src/lib/sources.ts). */
+  biblioman?: number | null;
   /** The story itself, left out of "other readers". */
   excludeId?: string;
 };
@@ -106,11 +109,12 @@ export async function openLibraryChapterCount(book: BookForSuggestions, get: Fet
   return mode(entries.map((e) => tocChapterCount(e.table_of_contents)).filter((n): n is number => n !== null));
 }
 
-/** Both, as suggestions; one per count, Livami's first. A source that fails just suggests nothing. */
+/** All of them, as suggestions; one per count, Livami's first, then Biblioman's. A source that fails suggests nothing. */
 export async function suggestChapterCounts(book: BookForSuggestions, get?: Fetch): Promise<ChapterSuggestion[]> {
   const [mine, ol] = await Promise.allSettled([livamiChapterCount(book), openLibraryChapterCount(book, get)]);
   const out: ChapterSuggestion[] = [];
   if (mine.status === 'fulfilled' && mine.value) out.push({ count: mine.value, from: 'livami' });
+  if (book.biblioman && !out.some((s) => s.count === book.biblioman)) out.push({ count: book.biblioman, from: 'biblioman' });
   if (ol.status === 'fulfilled' && ol.value && !out.some((s) => s.count === ol.value)) out.push({ count: ol.value, from: 'open_library' });
   return out;
 }

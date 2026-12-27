@@ -50,6 +50,8 @@ export type BookResult = {
   coverUrl: string | null;
   /** Biblioman knows the publisher: it tells one Bulgarian edition from another. */
   publisher?: string | null;
+  /** Chapters Biblioman's table of contents lists, when it plainly lists them: a suggestion for the reader. */
+  chapters?: number | null;
 };
 
 type OpenLibraryDoc = {
@@ -140,6 +142,16 @@ export async function searchBiblioman(query: string): Promise<BookResult[]> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * An edition's cover for the confirm step: the function copies it from Biblioman to our side once and gives our
+ * address, so the reader's phone never loads it from Biblioman. Null when there is none (or the budget is used up).
+ */
+export async function bibliomanPreviewCover(bibliomanId: string): Promise<string | null> {
+  if (!bibliomanEnabled() || !/^[0-9]{1,10}$/.test(bibliomanId)) return null;
+  const { data, error } = await supabase.functions.invoke<{ url?: string | null }>('biblioman', { body: { preview: bibliomanId } });
+  return error ? null : (data?.url ?? null);
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

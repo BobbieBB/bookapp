@@ -1,13 +1,16 @@
 import { bibliomanLink } from '../../components/BibliomanCredit';
 import {
   allowedOrigin,
+  bibliomanId,
   bookUrl,
+  chaptersFromToc,
   cacheKey,
   cleanQuery,
   coverFileName,
   coverOf,
   extensionOf,
   mapResults,
+  previewFileName,
   searchUrl,
 } from '../../../supabase/functions/biblioman/biblioman';
 import { allowedOrigin as googleOrigin } from '../../../supabase/functions/google-books/books';
@@ -69,8 +72,9 @@ describe('mapResults', () => {
         pages: 312,
         coverUrl: null,
         publisher: 'Измислено издателство',
+        chapters: null,
       },
-      { key: '103', source: 'biblioman', title: 'Странна година', author: 'Някой', year: null, pages: null, coverUrl: null, publisher: null },
+      { key: '103', source: 'biblioman', title: 'Странна година', author: 'Някой', year: null, pages: null, coverUrl: null, publisher: null, chapters: null },
     ]);
     expect(mapResults(null)).toEqual([]);
     expect(mapResults({ results: Array.from({ length: 30 }, (_, i) => ({ id: i + 1, title: 'Т', author: 'А' })) })).toHaveLength(10);
@@ -101,5 +105,26 @@ it('lets the web app, its preview deployments and local dev call the functions; 
     expect(ok('https://evil--livami.expo.app')).toBe(false);
     expect(ok('https://livami--x.expo.app.evil.example')).toBe(false);
   }
+});
+
+describe('chapters from the table of contents (free text there)', () => {
+  it('counts lines that are plainly chapters', () => {
+    expect(chaptersFromToc('Пролог\nГлава 1\nГлава 2\nГлава 3\nГлава 4\nЕпилог')).toBe(4);
+    expect(chaptersFromToc('Глава първа\r\nГлава втора\r\nГлава трета')).toBe(3);
+    expect(chaptersFromToc('I\nII\nIII\nIV\nV')).toBe(5);
+    expect(chaptersFromToc('1.\n2.\n3.')).toBe(3);
+  });
+  it('nothing for anything else', () => {
+    expect(chaptersFromToc('Измислен разказ\nДруг разказ\nТрети разказ')).toBeNull();
+    expect(chaptersFromToc('Глава 1\nГлава 2')).toBeNull();
+    expect(chaptersFromToc(null)).toBeNull();
+  });
+});
+
+it('a cover copied before adding is named for the edition; only Biblioman ids are accepted', () => {
+  expect(previewFileName('24660', 'jpg')).toBe('bm-24660.jpg');
+  expect(bibliomanId('24660')).toBe('24660');
+  expect(bibliomanId('../x')).toBeNull();
+  expect(bibliomanId(24660)).toBeNull();
 });
 

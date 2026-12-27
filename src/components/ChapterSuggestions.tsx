@@ -8,10 +8,12 @@ import { suggestChapterCounts, type BookForSuggestions } from '@/lib/chapterSugg
 import { useLookup } from '@/lib/useLookup';
 import { space } from '@/theme';
 
+const LABEL = { livami: 'chapters.fromLivami', biblioman: 'chapters.fromBiblioman', open_library: 'chapters.fromOpenLibrary' } as const;
+
 export function ChapterSuggestions({ book, onPick }: { book: BookForSuggestions | null; onPick: (count: number) => void }) {
   const t = useT();
   const ready = book && book.title.trim().length >= 2 && book.author.trim().length >= 2;
-  const key = ready ? `chapters:${book.olWork ?? ''}|${book.title.trim().toLowerCase()}|${book.author.trim().toLowerCase()}` : null;
+  const key = ready ? `chapters:${book.olWork ?? ''}|${book.biblioman ?? ''}|${book.title.trim().toLowerCase()}|${book.author.trim().toLowerCase()}` : null;
   const found = useLookup(key, () => suggestChapterCounts(book!), 600);
   const suggestions = key ? (found.data ?? []) : [];
   if (!suggestions.length) return null;
@@ -20,7 +22,7 @@ export function ChapterSuggestions({ book, onPick }: { book: BookForSuggestions 
       <T v="muted">{t('chapters.suggested')}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {suggestions.map((s) => (
-          <Chip key={s.from} label={t(s.from === 'livami' ? 'chapters.fromLivami' : 'chapters.fromOpenLibrary', { count: s.count })} active={false} onPress={() => onPick(s.count)} />
+          <Chip key={s.from} label={t(LABEL[s.from], { count: s.count })} active={false} onPress={() => onPick(s.count)} />
         ))}
       </View>
       <T v="muted" style={{ fontSize: 13 }}>{t('chapters.check')}</T>
