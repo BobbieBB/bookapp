@@ -19,7 +19,7 @@ import { chaptersError, finishStory, setListened } from '@/lib/story';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useLookup } from '@/lib/useLookup';
-import { bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBooks, searchDelay, type BookResult, type BookSource } from '@/lib/sources';
+import { bibliomanDelay, bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBiblioman, searchBooks, searchDelay, withBiblioman, type BookResult, type BookSource } from '@/lib/sources';
 import {
   AO3_RATINGS,
   AO3_WARNINGS,
@@ -228,7 +228,7 @@ function friendly(e: unknown, t: Translate) {
 }
 
 // ---------------------------------------------------------------------------
-// Books: search Open Library and Google Books, then add. A book new to us needs one question:
+// Books: search Open Library, Google Books and Biblioman, then add. A book new to us needs one question:
 // how to split its discussions (Open Library doesn't know chapter counts).
 // ---------------------------------------------------------------------------
 
@@ -243,10 +243,14 @@ function AddBook({ initialQuery }: { initialQuery?: string }) {
   const q = query.trim();
   const delay = searchDelay(q);
   const search = useLookup(delay === null ? null : q, (signal) => searchBooks(q, signal), delay ?? 0);
+  // Biblioman after a longer pause, and slower when its budget is used up: its editions join the list when they come.
+  const bmDelay = bibliomanDelay(q);
+  const biblioman = useLookup(bmDelay === null ? null : q, (signal) => searchBiblioman(q, signal), bmDelay ?? 0);
   // While the next search loads (or if it fails), the last results stay on screen.
-  const results = delay === null ? [] : (search.data ?? search.previous ?? []);
-  const settled = search.data !== undefined || search.error !== undefined;
-  const error = search.error ? friendly(search.error, t) : '';
+  const fromBiblioman = biblioman.data ?? (search.data ? [] : (biblioman.previous ?? []));
+  const results = delay === null ? [] : withBiblioman(q, search.data ?? search.previous ?? [], fromBiblioman);
+  const settled = !biblioman.loading && (search.data !== undefined || search.error !== undefined);
+  const error = search.error && !biblioman.data?.length ? friendly(search.error, t) : '';
 
   if (picked) return <ConfirmBook book={picked} onCancel={() => setPicked(null)} />;
   if (manual) return <ManualBook initialTitle={query} onCancel={() => setManual(false)} />;
@@ -263,7 +267,7 @@ function AddBook({ initialQuery }: { initialQuery?: string }) {
         returnKeyType="search"
       />
       <T v="muted" style={{ fontSize: 12 }}>{t('add.openLibraryCredit')}</T>
-      {search.loading && <ActivityIndicator />}
+      {(search.loading || biblioman.loading) && <ActivityIndicator />}
       <ErrorText>{error}</ErrorText>
       {results.map((b) => (
         <BookRow key={`${b.source}:${b.key}`} book={b} onPick={setPicked} />

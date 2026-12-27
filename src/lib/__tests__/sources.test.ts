@@ -2,7 +2,7 @@ import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { supabase } from '../supabase';
-import { asksBiblioman, bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBooks, searchDelay, type BookResult } from '../sources';
+import { asksBiblioman, bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBiblioman, searchBooks, searchDelay, withBiblioman, type BookResult } from '../sources';
 
 describe('normaliseAo3Link', () => {
   it.each([
@@ -128,10 +128,10 @@ describe('searchBooks', () => {
     ]);
   });
 
-  it('fails loudly when Open Library errors and Google and Biblioman find nothing either', async () => {
+  it('fails loudly when Open Library errors and Google finds nothing either', async () => {
     reply = { status: 503, body: {} };
     const down = async (): Promise<BookResult[]> => Promise.reject(new Error('down'));
-    await expect(searchBooks('hobbit', undefined, down, down)).rejects.toThrow(
+    await expect(searchBooks('hobbit', undefined, down)).rejects.toThrow(
       'Open Library search failed (503)',
     );
   });
@@ -181,21 +181,15 @@ describe('searchBooks', () => {
     ...over,
   });
 
-  it('lists Biblioman first for Cyrillic text, then Google; one Bulgarian edition shown once', async () => {
-    reply.body = { docs: [olDoc('/works/OL9W', 'Тютюн', 'Димитър Димитров')] };
-    const found = await searchBooks(
-      'Тютюн',
-      undefined,
-      async () => [google({}), google({ key: 'g2', title: 'Тютюнев път' })],
-      async () => [biblio({})],
-    );
+  it('lists Biblioman first for Cyrillic text; one Bulgarian edition shown once', () => {
+    const found = withBiblioman('Тютюн', [google({}), google({ key: 'g2', title: 'Тютюнев път' })], [biblio({})]);
     expect(found.map((b) => `${b.source}:${b.key}`)).toEqual(['biblioman:24660', 'google_books:g2']);
   });
 
-  it('lists Biblioman last for Latin text', async () => {
-    reply.body = { docs: [olDoc('/works/OL1W', 'The Hobbit', 'J. R. R. Tolkien')] };
-    const found = await searchBooks('hobbit', undefined, async () => [], async () => [biblio({ title: 'Хобит', author: 'Толкин' })]);
-    expect(found.map((b) => b.source)).toEqual(['open_library', 'biblioman']);
+  it('lists Biblioman last for Latin text', () => {
+    const hobbit = google({ key: 'g3', title: 'The Hobbit', author: 'J. R. R. Tolkien' });
+    const found = withBiblioman('9780306406157', [hobbit], [biblio({ title: 'Хобит', author: 'Толкин' })]);
+    expect(found.map((b) => b.source)).toEqual(['google_books', 'biblioman']);
   });
 
   it('asks Biblioman only about Cyrillic text and ISBNs', () => {
@@ -205,7 +199,7 @@ describe('searchBooks', () => {
   });
 });
 
-describe('a Biblioman cover while the shared request budget is used up', () => {
+describe('while Biblioman’s shared request budget is used up', () => {
   let answers: object[];
   const invoke = jest.fn(async (_name: string, _options: object) => ({ data: answers.length > 1 ? answers.shift() : answers[0], error: null }));
 
@@ -243,6 +237,29 @@ describe('a Biblioman cover while the shared request budget is used up', () => {
     const asked = bibliomanPreviewCover('101', left.signal, 20);
     left.abort();
     expect(await asked).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  const found = { key: '101', source: 'biblioman', title: 'Измислена', author: 'Някой' };
+
+  it('a search asks again until there is room', async () => {
+    answers = [{ books: [], busy: true }, { books: [found] }];
+    expect((await searchBiblioman('Измислена', undefined, 1)).map((b) => b.key)).toEqual(['101']);
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it('a search that is busy but has older kept answers shows those', async () => {
+    answers = [{ books: [found], busy: true }];
+    expect((await searchBiblioman('Измислена', undefined, 1)).map((b) => b.key)).toEqual(['101']);
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('a search stops asking once the reader types on', async () => {
+    answers = [{ books: [], busy: true }];
+    const typedOn = new AbortController();
+    const asked = searchBiblioman('Измисл', typedOn.signal, 20);
+    typedOn.abort();
+    expect(await asked).toEqual([]);
     expect(invoke).toHaveBeenCalledTimes(1);
   });
 
