@@ -40,13 +40,38 @@ export type YearSummary = {
   undated: number;
   /** Years that have a dated reading, newest first. */
   years: number[];
+  /** The reader's goals for the year, if they set any (each is optional). */
+  goal: ReadingGoal;
 };
+
+/** Optional goals for a year (reading_goals): how many books, how many fics. Null: no goal. */
+export type ReadingGoal = { books: number | null; fics: number | null };
+
+export const NO_GOAL: ReadingGoal = { books: null, fics: null };
+
+/** Set or change a year's goals; with neither, the goal is removed. */
+export async function saveReadingGoal(userId: string, year: number, goal: ReadingGoal): Promise<void> {
+  if (goal.books === null && goal.fics === null) {
+    await supabase.from('reading_goals').delete().eq('user_id', userId).eq('year', year).throwOnError();
+    return;
+  }
+  await supabase
+    .from('reading_goals')
+    .upsert({ user_id: userId, year, books: goal.books, fics: goal.fics, updated_at: new Date().toISOString() })
+    .throwOnError();
+}
+
+/** How far a goal got: the share done (0 to 1) and whether it is reached; null without a goal. */
+export function goalProgress(done: number, target: number | null): { share: number; reached: boolean } | null {
+  if (!target) return null;
+  return { share: Math.min(1, done / target), reached: done >= target };
+}
 
 type RawReading = { id: string; finished_on: string | null; created_at: string; story: YearStory | null };
 
-/** Everything the summary needs, in three queries. */
+/** Everything the summary needs, in four queries. */
 export async function loadYearInReading(userId: string, year: number): Promise<YearSummary> {
-  const [readings, ratings, favourites] = await Promise.all([
+  const [readings, ratings, favourites, goals] = await Promise.all([
     supabase
       .from('readings')
       .select(
@@ -56,18 +81,20 @@ export async function loadYearInReading(userId: string, year: number): Promise<Y
       .throwOnError(),
     supabase.from('ratings').select('story_id, rating').eq('user_id', userId).throwOnError(),
     supabase.from('library_entries').select('story_id').eq('user_id', userId).eq('is_favourite', true).throwOnError(),
+    supabase.from('reading_goals').select('books, fics').eq('user_id', userId).eq('year', year).maybeSingle(),
   ]);
   const all = ((readings.data ?? []) as unknown as RawReading[]).filter((r): r is YearReading => r.story !== null);
   const loved = new Set<string>([
     ...((ratings.data ?? []) as { story_id: string; rating: number | string }[]).filter((r) => Number(r.rating) >= 5).map((r) => r.story_id),
     ...((favourites.data ?? []) as { story_id: string }[]).map((r) => r.story_id),
   ]);
-  return summarise(all, year, loved);
+  const goal = (goals.data as ReadingGoal | null) ?? NO_GOAL;
+  return { ...summarise(all, year, loved), goal };
 }
 
 const sections = (s: YearStory) => s.published_sections ?? s.total_sections ?? 0;
 
-export function summarise(all: YearReading[], year: number, loved: Set<string>): YearSummary {
+export function summarise(all: YearReading[], year: number, loved: Set<string>, goal: ReadingGoal = NO_GOAL): YearSummary {
   const prefix = `${year}-`;
   const finished = all
     .filter((r) => r.finished_on?.startsWith(prefix))
@@ -122,5 +149,6 @@ export function summarise(all: YearReading[], year: number, loved: Set<string>):
     favourites,
     undated: all.filter((r) => !r.finished_on).length,
     years,
+    goal,
   };
 }
