@@ -5,6 +5,7 @@
 // verify_jwt stays on (the default), so only requests with a reader's session get in.
 //
 //   { q }      → { books, busy? }   search (busy: the budget was used up; try again shortly)
+//   { contents } → { chapters, parts, busy? }  how an edition (Biblioman id) is divided, for a book's page
 //   { preview } → { url, busy? }    an edition's cover (Biblioman id) for the confirm step, copied to our side once
 //   { cover }  → { cover_url, busy? }  a Biblioman book's cover (story id), from that copy or from Biblioman, once
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -18,8 +19,10 @@ import {
   cleanQuery,
   coverFileName,
   coverOf,
+  editionKey,
   extensionOf,
   forApp,
+  keptContents,
   keptCover,
   mapResults,
   previewFileName,
@@ -55,7 +58,7 @@ Deno.serve(async (req) => {
   if (!url || !serviceKey) return json(500, { error: 'SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set' });
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  let body: { q?: unknown; cover?: unknown; preview?: unknown } = {};
+  let body: { q?: unknown; cover?: unknown; preview?: unknown; contents?: unknown } = {};
   try {
     body = await req.json();
   } catch {
@@ -76,8 +79,8 @@ Deno.serve(async (req) => {
     return data?.find((f) => /^bm-[0-9]+\.(jpg|png|webp)$/.test(f.name) && f.name.startsWith(`bm-${id}.`))?.name ?? null;
   };
 
-  /** The cover address this week's searches gave for an edition (null: it has none; undefined: we don't know). */
-  const coverFromSearch = async (id: string) => {
+  /** This week's kept answers with an edition in them, the newest first. */
+  const keptAnswers = async (id: string) => {
     const { data } = await db
       .from('biblioman_cache')
       .select('books')
@@ -85,7 +88,7 @@ Deno.serve(async (req) => {
       .gt('fetched_at', new Date(Date.now() - WEEK_MS).toISOString())
       .order('fetched_at', { ascending: false })
       .limit(5);
-    return keptCover(data, id);
+    return data;
   };
 
   /**
@@ -93,7 +96,7 @@ Deno.serve(async (req) => {
    * search already gave the cover's address (the usual case: the reader just searched), otherwise two.
    */
   const copyFromBiblioman = async (id: string): Promise<{ name: string | null; busy?: boolean }> => {
-    let image = await coverFromSearch(id);
+    let image = keptCover(await keptAnswers(id), id); // null: it has none; undefined: we don't know
     if (image === undefined) {
       if (!(await takeSlot())) return { name: null, busy: true };
       const info = await get(bookUrl(`${id}#bg`)!);
@@ -127,6 +130,23 @@ Deno.serve(async (req) => {
     }
     return { name };
   };
+
+  // How an edition is divided, for the page of a book that has no chapter count yet.
+  if (body.contents !== undefined) {
+    const id = bibliomanId(body.contents);
+    if (!id) return json(400, { error: 'contents must be a Biblioman book id' });
+    const kept = keptContents(await keptAnswers(id), id);
+    if (kept) return json(200, kept);
+    if (!(await takeSlot())) return json(200, { chapters: null, parts: null, busy: true });
+    const info = await get(bookUrl(`${id}#bg`)!);
+    if (!info?.ok) {
+      console.error('Biblioman book answer', id, info?.status ?? 'no answer');
+      return json(502, { error: 'Biblioman did not answer' });
+    }
+    const books = mapResults({ results: [await info.json().catch(() => null)].filter(Boolean) });
+    await db.from('biblioman_cache').upsert({ query: editionKey(id), books, fetched_at: new Date().toISOString() });
+    return json(200, keptContents([{ books }], id) ?? { chapters: null, parts: null });
+  }
 
   // An edition's cover for the confirm step, before the book is added.
   if (body.preview !== undefined) {
@@ -190,5 +210,5 @@ Deno.serve(async (req) => {
     return json(200, { cover_url });
   }
 
-  return json(400, { error: 'expected q or cover' });
+  return json(400, { error: 'expected q, contents, preview or cover' });
 });

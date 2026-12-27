@@ -418,7 +418,7 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
                 title: book.title,
                 author: book.author,
                 olWork: book.source === 'open_library' ? book.key : null,
-                biblioman: book.source === 'biblioman' ? (book.chapters ?? null) : null,
+                biblioman: book.source === 'biblioman' ? { chapters: book.chapters ?? null, parts: book.parts ?? null } : null,
               }}
             />
           </>
@@ -822,7 +822,15 @@ function SectionsField({
   return (
     <View style={{ gap: space.xs }}>
       <Field label={label} keyboardType="number-pad" value={value} onChangeText={onChange} onBlur={onBlur} error={error} placeholder={split === 'chapter' ? t('add.chaptersPlaceholder') : undefined} />
-      {split === 'chapter' && suggestFor !== undefined ? <ChapterSuggestions book={suggestFor} onPick={(n) => onChange(String(n))} /> : null}
+      {split === 'chapter' && suggestFor !== undefined ? (
+        <ChapterSuggestions
+          book={suggestFor}
+          onPick={(n, division) => {
+            onChange(String(n));
+            onSplit(division);
+          }}
+        />
+      ) : null}
       <Pressable accessibilityRole="button" onPress={() => setChoosing(true)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
         <Text style={{ fontFamily: fonts.body, fontSize: 15, color: c.muted, textDecorationLine: 'underline' }}>
           {split === 'chapter' ? t('add.noChapters') : t('add.changeSplit')}

@@ -2,24 +2,29 @@
 // Library nor Google Books gives a chapter count, so we suggest from three places and the reader confirms:
 //   - other Livami readers: the count already set on this book in another language or edition, or under the
 //     same title and author;
-//   - Biblioman: a Bulgarian edition's table of contents, when it plainly lists chapters;
+//   - Biblioman: a Bulgarian edition's table of contents, when it plainly lists chapters, or else parts;
 //   - Open Library: an edition's table of contents, where a library catalogued one (many books have none).
 // Each is only a suggestion, shown with where it comes from; the reader checks it against their own copy.
 import { Platform } from 'react-native';
 
 import { APP_NAME, APP_VERSION, openLibraryUrl, PROJECT_URL } from './config';
 import { likeness, normalise } from './sameFic';
+import type { BibliomanContents } from './sources';
 import { supabase } from './supabase';
 
-export type ChapterSuggestion = { count: number; from: 'livami' | 'biblioman' | 'open_library' };
+/** What a suggested count counts: a book in parts gets parts, never "5 chapters". */
+export type SuggestedLabel = 'chapter' | 'part';
+export type ChapterSuggestion = { count: number; from: 'livami' | 'biblioman' | 'open_library'; label: SuggestedLabel };
 
 export type BookForSuggestions = {
   title: string;
   author: string;
   /** Open Library work key ("/works/OL123W") when the book came from Open Library. */
   olWork?: string | null;
-  /** The count Biblioman's table of contents gave, for a Biblioman edition (src/lib/sources.ts). */
-  biblioman?: number | null;
+  /** What Biblioman's table of contents gave with the search, for a Biblioman edition (src/lib/sources.ts). */
+  biblioman?: BibliomanContents | null;
+  /** A Biblioman edition's source_id, when its contents still have to be asked for (a book's page). */
+  bibliomanId?: string | null;
   /** The story itself, left out of "other readers". */
   excludeId?: string;
 };
@@ -68,6 +73,7 @@ export async function livamiChapterCount(book: BookForSuggestions): Promise<numb
       .eq('kind', 'book')
       .eq('source', 'open_library')
       .like('source_id', `${book.olWork}#%`)
+      .eq('section_label', 'chapter')
       .not('total_sections', 'is', null)
       .limit(20);
     for (const s of data ?? []) if (s.id !== book.excludeId && s.total_sections) counts.push(s.total_sections);
@@ -78,6 +84,7 @@ export async function livamiChapterCount(book: BookForSuggestions): Promise<numb
     .select('id, author_name, total_sections')
     .eq('kind', 'book')
     .eq('has_chapters', true)
+    .eq('section_label', 'chapter')
     .ilike('title', exactly)
     .not('total_sections', 'is', null)
     .limit(20);
@@ -109,12 +116,22 @@ export async function openLibraryChapterCount(book: BookForSuggestions, get: Fet
   return mode(entries.map((e) => tocChapterCount(e.table_of_contents)).filter((n): n is number => n !== null));
 }
 
-/** All of them, as suggestions; one per count, Livami's first, then Biblioman's. A source that fails suggests nothing. */
+/** Livami's and Open Library's, one per count, Livami's first. A source that fails suggests nothing. */
 export async function suggestChapterCounts(book: BookForSuggestions, get?: Fetch): Promise<ChapterSuggestion[]> {
   const [mine, ol] = await Promise.allSettled([livamiChapterCount(book), openLibraryChapterCount(book, get)]);
   const out: ChapterSuggestion[] = [];
-  if (mine.status === 'fulfilled' && mine.value) out.push({ count: mine.value, from: 'livami' });
-  if (book.biblioman && !out.some((s) => s.count === book.biblioman)) out.push({ count: book.biblioman, from: 'biblioman' });
-  if (ol.status === 'fulfilled' && ol.value && !out.some((s) => s.count === ol.value)) out.push({ count: ol.value, from: 'open_library' });
+  if (mine.status === 'fulfilled' && mine.value) out.push({ count: mine.value, from: 'livami', label: 'chapter' });
+  if (ol.status === 'fulfilled' && ol.value && !out.some((s) => s.count === ol.value)) out.push({ count: ol.value, from: 'open_library', label: 'chapter' });
   return out;
+}
+
+/** The suggestions with Biblioman's (this very edition's contents): after other readers' count, before Open Library's. */
+export function withBibliomanContents(others: ChapterSuggestion[], contents: BibliomanContents | null | undefined): ChapterSuggestion[] {
+  const count = contents?.chapters ?? contents?.parts;
+  if (!count) return others;
+  const label: SuggestedLabel = contents?.chapters ? 'chapter' : 'part';
+  const mine = others.filter((s) => s.from === 'livami');
+  if (mine.some((s) => s.count === count && s.label === label)) return others;
+  const rest = others.filter((s) => s.from !== 'livami' && !(s.count === count && s.label === label));
+  return [...mine, { count, from: 'biblioman', label }, ...rest];
 }

@@ -21,3 +21,8 @@ it('suggests the count set on the same work in another language, or on the same 
   expect(await livamiChapterCount({ title: `tide ${run}`, author: 'I. Stern' })).toBe(31);
   expect(await livamiChapterCount({ title: `Tide ${run}`, author: 'Someone Else' })).toBeNull();
 });
+
+it('a book other readers have in parts says nothing about chapters', async () => {
+  await createManualBook({ title: `Harbour ${run}`, author: 'Ivo Stern', chapters: 4, language: 'bg', split: 'part' });
+  expect(await livamiChapterCount({ title: `Harbour ${run}`, author: 'Ivo Stern' })).toBeNull();
+});

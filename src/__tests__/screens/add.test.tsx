@@ -567,6 +567,34 @@ it('"No books found" waits for Biblioman’s answer', async () => {
   }
 });
 
+it('a Biblioman book in parts: one tap divides it into parts', async () => {
+  jest.useRealTimers();
+  process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
+  const id = String((Date.now() + 7) % 1e9);
+  const title = `Разделена ${run}`;
+  const book = { key: id, source: 'biblioman', title, author: 'Някой', year: 2020, pages: 372, coverUrl: null, chapters: null, parts: 5 };
+  const invoke = async (_: string, o: { body: { q?: string } }) => ({ data: o.body.q ? { books: [book] } : { url: null, cover_url: null }, error: null });
+  const functions = jest.spyOn(supabase, 'functions', 'get').mockReturnValue({ invoke } as unknown as typeof supabase.functions);
+  try {
+    await open('en');
+    await fireEvent.changeText(await screen.findByLabelText('Search'), title);
+    await fireEvent.press(await screen.findByRole('button', { name: `Add: ${title}` }, { timeout: 5000 }));
+    await fireEvent.press(await screen.findByText('5 parts · Biblioman contents', {}, { timeout: 8000 }));
+    expect(screen.getByLabelText('Parts').props.value).toBe('5');
+    await pressAdd();
+    await waitFor(
+      async () => {
+        const { data } = await supabase.from('stories').select('total_sections, section_label').eq('source_id', `${id}#bg`).maybeSingle();
+        expect(data).toEqual({ total_sections: 5, section_label: 'part' });
+      },
+      { timeout: 8000 },
+    );
+  } finally {
+    functions.mockRestore();
+    process.env.EXPO_PUBLIC_BIBLIOMAN = 'off';
+  }
+});
+
 describe('the story_added event', () => {
   let tracked: jest.SpyInstance;
   beforeEach(() => {

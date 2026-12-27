@@ -2,7 +2,7 @@ import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import { supabase } from '../supabase';
-import { asksBiblioman, bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBiblioman, searchBooks, searchDelay, withBiblioman, type BookResult } from '../sources';
+import { asksBiblioman, bibliomanContents, bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBiblioman, searchBooks, searchDelay, withBiblioman, type BookResult } from '../sources';
 
 describe('normaliseAo3Link', () => {
   it.each([
@@ -261,6 +261,14 @@ describe('while Biblioman’s shared request budget is used up', () => {
     typedOn.abort();
     expect(await asked).toEqual([]);
     expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('a book’s page asks again how the edition is divided', async () => {
+    answers = [{ chapters: null, parts: null, busy: true }, { chapters: null, parts: 5 }];
+    expect(await bibliomanContents('101#bg', undefined, 1)).toEqual({ chapters: null, parts: 5 });
+    expect(invoke.mock.calls.map((c) => c[1])).toEqual([{ body: { contents: '101' } }, { body: { contents: '101' } }]);
+    expect(await bibliomanContents('/works/OL1W#en', undefined, 1)).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(2);
   });
 
   it('an added book’s cover is asked for again too', async () => {

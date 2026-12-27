@@ -3,14 +3,16 @@ import {
   allowedOrigin,
   bibliomanId,
   bookUrl,
-  chaptersFromToc,
+  contentsOf,
   cacheKey,
+  editionKey,
   cleanQuery,
   coverFileName,
   coverDownloadUrl,
   coverOf,
   extensionOf,
   forApp,
+  keptContents,
   keptCover,
   mapResults,
   previewFileName,
@@ -37,7 +39,7 @@ describe('addresses', () => {
 
   it('the same search, whatever its case', () => {
     expect(cacheKey('Измислена')).toBe(cacheKey('измислена'));
-    expect(cacheKey('Тест')).toBe('v3:тест');
+    expect(cacheKey('Тест')).toBe('v4:тест');
     expect(cleanQuery('  Из   мислена ')).toBe('Из мислена');
     expect(cleanQuery('аб')).toBeNull();
   });
@@ -77,12 +79,30 @@ describe('mapResults', () => {
         coverUrl: null,
         publisher: 'Измислено издателство',
         chapters: null,
+        parts: null,
         cover: 'https://biblioman.chitanka.info/thumb/covers/0/1/0/1/101-x.300.jpg',
       },
-      { key: '103', source: 'biblioman', title: 'Странна година', author: 'Някой', year: null, pages: null, coverUrl: null, publisher: null, chapters: null, cover: null },
+      { key: '103', source: 'biblioman', title: 'Странна година', author: 'Някой', year: null, pages: null, coverUrl: null, publisher: null, chapters: null, parts: null, cover: null },
     ]);
     expect(mapResults(null)).toEqual([]);
     expect(mapResults({ results: Array.from({ length: 30 }, (_, i) => ({ id: i + 1, title: 'Т', author: 'А' })) })).toHaveLength(10);
+  });
+});
+
+describe('what a search already gave about an edition', () => {
+  const kept = mapResults({ results: [{ id: 101, title: 'Измислена книга', author: 'Някой', pageCount: '90', toc: 'Глава 1\nГлава 2\nГлава 3' }] });
+
+  it('its chapters, or that its contents don’t say (nulls); undefined when not known', () => {
+    expect(keptContents([{ books: kept }], '101')).toEqual({ chapters: 3, parts: null });
+    expect(keptContents([{ books: [{ ...kept[0], chapters: null }] }], '101')).toEqual({ chapters: null, parts: null });
+    expect(keptContents([{ books: kept }], '999')).toBeUndefined();
+    // Kept before parts were (v3): not known.
+    expect(keptContents([{ books: [{ key: '101', chapters: 3 }] }], '101')).toBeUndefined();
+  });
+
+  it('an edition asked about by itself is kept where no search can find it', () => {
+    expect(editionKey('101')).not.toBe(cacheKey('101'));
+    expect(editionKey('101')).toMatch(/^v4#/);
   });
 });
 
@@ -139,17 +159,73 @@ it('lets the web app, its preview deployments and local dev call the functions; 
   }
 });
 
-describe('chapters from the table of contents (free text there)', () => {
-  it('counts lines that are plainly chapters', () => {
-    expect(chaptersFromToc('Пролог\nГлава 1\nГлава 2\nГлава 3\nГлава 4\nЕпилог')).toBe(4);
-    expect(chaptersFromToc('Глава първа\r\nГлава втора\r\nГлава трета')).toBe(3);
-    expect(chaptersFromToc('I\nII\nIII\nIV\nV')).toBe(5);
-    expect(chaptersFromToc('1.\n2.\n3.')).toBe(3);
+describe('how a table of contents divides a book (free text there)', () => {
+  const chapters = (n: number) => ({ chapters: n, parts: null });
+  const parts = (n: number) => ({ chapters: null, parts: n });
+  const nothing = { chapters: null, parts: null };
+  const lines = (n: number, line: (i: number) => string) => Array.from({ length: n }, (_, i) => line(i + 1)).join('\n');
+
+  it('counts lines named "Глава", without the prologue and the epilogue', () => {
+    expect(contentsOf('Пролог\nГлава 1\nГлава 2\nГлава 3\nГлава 4\nЕпилог')).toEqual(chapters(4));
+    expect(contentsOf('Глава първа\r\nГлава втора\r\nГлава трета')).toEqual(chapters(3));
+    expect(contentsOf('Глава I\t\t5\nГлава II\t\t9\nГлава III\t\t19')).toEqual(chapters(3));
+    expect(contentsOf('Chapter 1. Фенерът\nChapter 2. Вратата\nChapter 3. Морето')).toEqual(chapters(3));
   });
-  it('nothing for anything else', () => {
-    expect(chaptersFromToc('Измислен разказ\nДруг разказ\nТрети разказ')).toBeNull();
-    expect(chaptersFromToc('Глава 1\nГлава 2')).toBeNull();
-    expect(chaptersFromToc(null)).toBeNull();
+
+  it('whichever way round, indented with dots, or with the title on the next line', () => {
+    expect(contentsOf('Първа глава…9\nВтора глава…19\nТрета глава…62')).toEqual(chapters(3));
+    expect(contentsOf('1 глава. ФЕНЕРЪТ / 5\n2 глава. ВРАТАТА / 13\n3 глава. МОРЕТО / 23')).toEqual(chapters(3));
+    expect(contentsOf('… Глава 1. Фенерът…11\n. . . Глава 2. Вратата . . . 26\n\t Глава 3. Морето / 54')).toEqual(chapters(3));
+    expect(contentsOf('ПЪРВА ГЛАВА\nВ която се пали фенер… 5\nВТОРА ГЛАВА\nВ която се затваря врата… 16\nТРЕТА ГЛАВА\nВ която няма море… 30')).toEqual(chapters(3));
+  });
+
+  it('reads numbers written as words, past twenty too', () => {
+    const words = 'първа втора трета четвърта пета шеста седма осма девета десета единадесета дванайсета тринайсета четиринадесета петнайсета шестнайсета седемнайсета осемнайсета деветнайсета двайсета'.split(' ');
+    const all = [...words, 'двадесет и първа', 'двайсет и втора'].map((w) => `Глава ${w}. Име`);
+    expect(contentsOf(all.join('\n'))).toEqual(chapters(22));
+    expect(contentsOf(all.filter((_, i) => i !== 20).join('\n'))).toEqual(nothing);
+  });
+
+  it('counts numbered lines, with a title or alone', () => {
+    expect(contentsOf('I\nII\nIII\nIV\nV')).toEqual(chapters(5));
+    expect(contentsOf('1.\n2.\n3.')).toEqual(chapters(3));
+    expect(contentsOf('Предговор…5\n1. Фенерът…7\n2. Вратата…19\n3. Морето…33\nБележки…50', 60)).toEqual(chapters(3));
+    expect(contentsOf('1 Фенерът…7\n2 Вратата…16\n3 Морето…24', 40)).toEqual(chapters(3));
+    // A Roman numeral typed with Cyrillic letters.
+    expect(contentsOf(lines(8, (i) => `${['І', 'ІІ', 'ІІІ', 'ІV', 'V', 'VІ', 'VІІ', 'VІІІ'][i - 1]}. Име…${i * 9}`), 90)).toEqual(chapters(8));
+  });
+
+  it('adds up chapters numbered again in each part', () => {
+    expect(contentsOf('ЧАСТ ПЪРВА\nI. Фенерът…5\nII. Вратата…15\nЧАСТ ВТОРА\nI. Морето…25\nII. Брегът…35\nIII. Пясъкът…45', 60)).toEqual(chapters(5));
+    expect(contentsOf('Част I\nГлава 1\nГлава 2\nЧаст II\nГлава 1\nГлава 2')).toEqual(chapters(4));
+  });
+
+  // PO, 27 Dec 2026: parts are offered as parts, never as a chapter count.
+  it('parts are parts, by name or because each numbered section is long', () => {
+    expect(contentsOf('Част първа…5\nЧаст втора…83\nЧаст трета…180\nЕпилог…257', 300)).toEqual(parts(3));
+    expect(contentsOf('Първа част. Фенерът…7\nВтора част…Вратата…97', 200)).toEqual(parts(2));
+    expect(contentsOf('I. Фенерът…15\nII. Вратата…147\nIII.Морето…171\nIV. Брегът…265\nV. Пясъкът…309\nЕпилог…364', 372)).toEqual(parts(5));
+    // Long, but the book calls them chapters.
+    expect(contentsOf('Глава първа…9\nГлава втора…73\nГлава трета…139', 364)).toEqual(chapters(3));
+  });
+
+  it('nothing when the list is shortened or has a gap', () => {
+    expect(contentsOf('ЧАСТ ПЪРВА\nI. Фенерът…5\nII. Вратата…15\n.\n.\nЧАСТ ВТОРА\nI. Морето…99\nII. Брегът…110', 200)).toEqual(nothing);
+    expect(contentsOf('Глава 1. Фенерът\nГлава 2. Вратата\nГлава 3. Морето\n…\nГлава 9. Брегът')).toEqual(nothing);
+    expect(contentsOf('1. Фенерът\n2. Вратата\n3. Морето\n7. Брегът')).toEqual(nothing);
+    expect(contentsOf('Част първа\nЧаст трета\nЧаст четвърта')).toEqual(nothing);
+    // The last chapter's number can't be read (a typo): 3 would be one too few.
+    expect(contentsOf('Първа глава\nВтора глава\nТрета глава\nЧетвъттта глава')).toEqual(nothing);
+    // A second volume, numbered on from the first.
+    expect(contentsOf('Глава 41\nГлава 42\nГлава 43')).toEqual(nothing);
+  });
+
+  it('nothing for anthologies, unnumbered titles, or parts whose own chapters have no numbers', () => {
+    expect(contentsOf('Измислен разказ\nДруг разказ\nТрети разказ')).toEqual(nothing);
+    expect(contentsOf('I. Машини\nНякой — Фенерът…7\nДруг — Вратата…25\nII. Хора\nНякой — Морето…48\nДруг — Брегът…61\nIII. Градове\nНякой — Пясъкът…84', 300)).toEqual(nothing);
+    expect(contentsOf('Първа част\nФенерът / 5\nВратата / 22\nМорето / 41\nВтора част\nБрегът / 60\nПясъкът / 77', 100)).toEqual(nothing);
+    expect(contentsOf('Глава 1\nГлава 2')).toEqual(nothing);
+    expect(contentsOf(null)).toEqual(nothing);
   });
 });
 

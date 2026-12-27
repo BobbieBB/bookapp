@@ -18,5 +18,29 @@ select test.ok(test.error_of($$insert into public.stories (kind, title, author_n
 select test.ok(test.error_of($$insert into public.stories (kind, title, author_name, language, has_chapters, page_count, status, source, section_label)
   values ('book', 'Paged', 'x', 'en', false, 200, 'completed', 'manual', 'part')$$) is not null, 'a book split by pages keeps the default');
 
+-- A book added without its count, whose contents list parts (20261227010000_book_parts_count.sql).
+insert into auth.users (id) values ('5e500000-0000-0000-0000-0000000000c1');
+insert into public.profiles (id, username) values ('5e500000-0000-0000-0000-0000000000c1', 'partsreader');
+insert into public.stories (id, kind, title, author_name, language, has_chapters, total_sections, status, source) values
+  ('5e500000-0000-0000-0000-000000000011', 'book', 'In parts', 'x', 'bg', true, null, 'completed', 'manual'),
+  ('5e500000-0000-0000-0000-000000000012', 'book', 'In chapters', 'x', 'bg', true, null, 'completed', 'manual');
+insert into public.library_entries (story_id, user_id, status) values
+  ('5e500000-0000-0000-0000-000000000011', '5e500000-0000-0000-0000-0000000000c1', 'want_to_read'),
+  ('5e500000-0000-0000-0000-000000000012', '5e500000-0000-0000-0000-0000000000c1', 'want_to_read');
+select test.login('5e500000-0000-0000-0000-0000000000c1');
+select test.ok(test.error_of($$select public.set_book_chapter_count('5e500000-0000-0000-0000-000000000011', 5, 'scene')$$) like 'sections must be%',
+  'only chapter, part or act on a book''s page too');
+select test.ok(test.error_of($$select public.set_book_chapter_count('5e500000-0000-0000-0000-000000000011', 5, null)$$) like 'sections must be%',
+  'and not nothing');
+select test.ok(test.error_of($$select public.set_book_chapter_count(p_story => '5e500000-0000-0000-0000-000000000011', p_count => 5, p_label => 'part')$$) is null,
+  'a reader sets 5 parts');
+select test.ok((select total_sections = 5 and section_label = 'part' from public.stories where id = '5e500000-0000-0000-0000-000000000011'), 'saved as parts');
+-- Apps from before it send no word.
+select test.ok(test.error_of($$select public.set_book_chapter_count(p_story => '5e500000-0000-0000-0000-000000000012', p_count => 12)$$) is null,
+  'without a word it still works');
+select test.ok((select total_sections = 12 and section_label = 'chapter' from public.stories where id = '5e500000-0000-0000-0000-000000000012'), 'and means chapters');
+select test.logout();
+select test.ok(not has_function_privilege('anon', 'public.set_book_chapter_count(uuid, int, text)', 'execute'), 'signed-in readers only');
+
 \o
 \echo 'SECTION LABEL RULES PASSED'

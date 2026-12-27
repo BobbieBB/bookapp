@@ -60,6 +60,8 @@ export const en = {
   'chapters.fromLivami': '{count} · other Livami readers',
   'chapters.fromOpenLibrary': '{count} · Open Library contents',
   'chapters.fromBiblioman': '{count} · Biblioman contents',
+  'chapters.suggestedParts': 'Suggested division:',
+  'chapters.partsFromBiblioman': '{count} parts · Biblioman contents',
   'chapters.check': 'Check it against your copy: editions can differ.',
   'add.authorOk':
     'I checked the author’s notes: they don’t ask to keep this work off other sites (like Goodreads or StoryGraph).',
@@ -157,6 +159,8 @@ export const bg: Translation<typeof en> = {
   'chapters.fromLivami': '{count} · от други читатели в Livami',
   'chapters.fromOpenLibrary': '{count} · по съдържанието в Open Library',
   'chapters.fromBiblioman': '{count} · по съдържанието в Библиоман',
+  'chapters.suggestedParts': 'Предложено деление:',
+  'chapters.partsFromBiblioman': '{count} части · по съдържанието в Библиоман',
   'chapters.check': 'Сравни с твоето издание: изданията може да се различават.',
   'add.authorOk':
     'Проверих бележките на автора: не моли творбата да не се добавя в други сайтове (като Goodreads или StoryGraph).',
