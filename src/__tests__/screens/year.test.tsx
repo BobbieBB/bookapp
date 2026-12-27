@@ -34,7 +34,7 @@ describe('the screen', () => {
     expect(card.getByText('1 story finished')).toBeOnTheScreen();
     expect(card.getByText('1 book · 0 fics')).toBeOnTheScreen();
     expect(card.getByText('An Invented Long Book · 812 pages')).toBeOnTheScreen();
-    expect(screen.getByText('Share as text')).toBeOnTheScreen();
+    expect(screen.getByText('Share')).toBeOnTheScreen();
   });
 });
 

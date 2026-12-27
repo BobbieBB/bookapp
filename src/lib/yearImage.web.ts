@@ -131,7 +131,12 @@ async function draw(card: YearImage): Promise<Canvas> {
 
   y += 88;
   line(card.title, `78px ${F.moment}`, C.ink, y);
-  y += 96;
+  // A short pink line between the title and the count (PO, 27 Dec 2026).
+  y += 44;
+  ctx.fillStyle = C.pink;
+  roundRect(ctx, mid - 60, y, 120, 4, 2);
+  ctx.fill();
+  y += 92;
   line(card.stories, `68px ${F.display}`, C.ink, y);
   y += 50;
   line(card.split, `34px ${F.bold}`, C.pink, y);

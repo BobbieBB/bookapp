@@ -1,7 +1,6 @@
 // "Your year in reading is ready" on Home, right under the greeting (PO, 27 Dec 2026), from 1 December to the end of
-// January, once the reader has finished something that year with a date. "Not now" hides it for that year, on this
-// device (like Home's other remembered choices, src/lib/homeFirst.ts).
-import AsyncStorage from '@react-native-async-storage/async-storage';
+// January, once the reader has finished something that year with a date. "Not now" hides it until the app is opened
+// again (PO: hidden for good, readers wouldn't know where to find it; the profile has it too).
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -11,7 +10,8 @@ import { useT } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { space, useTheme } from '@/theme';
 
-export const yearBannerKey = (year: number) => `livami.year.banner.${year}`;
+// Hidden for this run of the app only.
+let dismissedThisRun = false;
 
 /** The year the banner is about, or null outside December and January. */
 export function bannerYear(now = new Date()): number | null {
@@ -30,8 +30,7 @@ export function YearBanner({ userId }: { userId: string | undefined }) {
     if (!year || !userId) return;
     let live = true;
     (async () => {
-      const dismissed = await AsyncStorage.getItem(yearBannerKey(year)).catch(() => null);
-      if (dismissed) return;
+      if (dismissedThisRun) return;
       const { count } = await supabase
         .from('readings')
         .select('id', { count: 'exact', head: true })
@@ -59,8 +58,8 @@ export function YearBanner({ userId }: { userId: string | undefined }) {
             variant="link"
             title={t('year.bannerDismiss')}
             onPress={() => {
+              dismissedThisRun = true;
               setShow(false);
-              AsyncStorage.setItem(yearBannerKey(year), 'dismissed').catch(() => undefined);
             }}
           />
         </View>
