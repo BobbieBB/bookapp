@@ -120,7 +120,8 @@ function GoalEditor({ userId, year, goal, onSaved }: { userId: string; year: num
   const f = parse(fics);
   const ok = (n: number | null) => n === null || (Number.isInteger(n) && n >= 1 && n <= 5000);
   return (
-    <Card testID="year-goals">
+    <View testID="year-goals">
+    <Card>
       <T v="h2">{t('year.goalTitle', { year })}</T>
       <T v="muted">{t('year.goalHint')}</T>
       <View style={{ flexDirection: 'row', gap: space.s }}>
@@ -151,6 +152,7 @@ function GoalEditor({ userId, year, goal, onSaved }: { userId: string; year: num
       {state === 'saved' ? <T v="muted">{t('year.goalSaved')}</T> : null}
       {state === 'failed' ? <ErrorText>{t('year.goalFailed')}</ErrorText> : null}
     </Card>
+    </View>
   );
 }
 
