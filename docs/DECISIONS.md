@@ -913,3 +913,11 @@ The PO thought she had added the same book twice and wanted to delete one. On ev
 - **Delete for good** (`admin_delete_story`): only while nobody else has it in a library and nothing was written about it; otherwise the database refuses and the card explains why. Deleting would take others' progress, journal and readings with it.
 
 Merging two duplicates that both have readers (moving their progress and discussions to one) is a later step if it's needed. Readers can already take any story out of their own library (status menu → "Remove from my library", PO 27 Nov 2026).
+
+## Year in reading: a nicer card, sharing it as an image, goals, and a Home banner (PO, 27 Dec 2026)
+
+- **Card:** its own colours in every theme (plum night with a pink and a mint glow, the icon's two dots), text centred, one section per kind: Books (count, pages, longest, covers), Fanfiction (count, chapters, most-read fandom, covers), Highlights (busiest month, rereads, loved most).
+- **"Loved most"** is what the reader finished that year and rated 5 stars or marked favourite.
+- **Share as an image:** on the web the card is drawn on a canvas as a 1080×1350 PNG (a 4:5 post) and shared with the browser's share sheet, or downloaded on a computer. A cover from a site that doesn't allow drawing it is replaced by a title tile. The apps can't make the image yet: it needs a native module (react-native-view-shot, expo-sharing) in a new build. Until then they share the text and suggest a screenshot.
+- **Reading goals (optional):** under the card, "Reading goals for <year>": books and fics, either, both or neither (`reading_goals`, private). The card shows "18 of 24 · goal" with a bar, or "Goal of 24 reached! 🎉". In December next year is in the year chips too, to set its goals.
+- **Home banner:** from 1 December to the end of January, under the greeting: "Your <year> in reading is ready ✨" → See my year, once the reader finished something with a date that year. "Not now" hides it for that year on this device.
