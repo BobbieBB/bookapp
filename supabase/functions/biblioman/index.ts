@@ -5,10 +5,23 @@
 // verify_jwt stays on (the default), so only requests with a reader's session get in.
 //
 //   { q }      → { books, busy? }   search (busy: the budget was used up; try again shortly)
-//   { cover }  → { cover_url }      copy a Biblioman book's cover (story id) to our side, once
+//   { preview } → { url }           an edition's cover (Biblioman id) for the confirm step, copied to our side once
+//   { cover }  → { cover_url }      a Biblioman book's cover (story id), from that copy or from Biblioman, once
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { allowedOrigin, bookUrl, cacheKey, cleanQuery, coverFileName, coverOf, extensionOf, mapResults, searchUrl } from './biblioman.ts';
+import {
+  allowedOrigin,
+  bibliomanId,
+  bookUrl,
+  cacheKey,
+  cleanQuery,
+  coverFileName,
+  coverOf,
+  extensionOf,
+  mapResults,
+  previewFileName,
+  searchUrl,
+} from './biblioman.ts';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
@@ -39,7 +52,7 @@ Deno.serve(async (req) => {
   if (!url || !serviceKey) return json(500, { error: 'SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set' });
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  let body: { q?: unknown; cover?: unknown } = {};
+  let body: { q?: unknown; cover?: unknown; preview?: unknown } = {};
   try {
     body = await req.json();
   } catch {
@@ -52,6 +65,43 @@ Deno.serve(async (req) => {
     return data === true;
   };
   const get = (address: string) => fetch(address, { headers: HEADERS, signal: AbortSignal.timeout(6000) }).catch(() => null);
+  const covers = db.storage.from('public-covers');
+
+  /** The name of an edition's copied cover in our bucket, if it was copied before. */
+  const copied = async (id: string): Promise<string | null> => {
+    const { data } = await covers.list('', { search: `bm-${id}.` });
+    return data?.find((f) => /^bm-[0-9]+\.(jpg|png|webp)$/.test(f.name) && f.name.startsWith(`bm-${id}.`))?.name ?? null;
+  };
+
+  /** Copy an edition's cover from Biblioman to our bucket as bm-<id>.<ext>: two requests from the shared budget. */
+  const copyFromBiblioman = async (id: string): Promise<{ name: string | null; busy?: boolean }> => {
+    if (!(await takeSlot())) return { name: null, busy: true };
+    const info = await get(bookUrl(`${id}#bg`)!);
+    if (!info?.ok) return { name: null };
+    const image = coverOf(await info.json().catch(() => null));
+    if (!image) return { name: null };
+    if (!(await takeSlot())) return { name: null, busy: true };
+    const file = await fetch(image, { headers: { 'User-Agent': HEADERS['User-Agent'] }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+    const ext = extensionOf(file?.headers.get('Content-Type') ?? null);
+    if (!file?.ok || !ext) return { name: null };
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_COVER_BYTES) return { name: null };
+    const name = previewFileName(id, ext);
+    const { error } = await covers.upload(name, bytes, { contentType: `image/${ext === 'jpg' ? 'jpeg' : ext}`, upsert: true });
+    if (error) {
+      console.error('cover upload failed', error.message);
+      return { name: null };
+    }
+    return { name };
+  };
+
+  // An edition's cover for the confirm step, before the book is added.
+  if (body.preview !== undefined) {
+    const id = bibliomanId(body.preview);
+    if (!id) return json(400, { error: 'preview must be a Biblioman book id' });
+    const name = (await copied(id)) ?? (await copyFromBiblioman(id)).name;
+    return json(200, { url: name ? covers.getPublicUrl(name).data.publicUrl : null });
+  }
 
   // Search.
   if (body.q !== undefined) {
@@ -85,25 +135,18 @@ Deno.serve(async (req) => {
     const address = bookUrl(story.source_id ?? '');
     if (!address) return json(404, { error: 'not a Biblioman book' });
 
-    if (!(await takeSlot())) return json(200, { cover_url: null, busy: true });
-    const info = await get(address);
-    if (!info?.ok) return json(502, { error: 'Biblioman did not answer' });
-    const image = coverOf(await info.json().catch(() => null));
-    if (!image) return json(200, { cover_url: null });
-
-    if (!(await takeSlot())) return json(200, { cover_url: null, busy: true });
-    const file = await fetch(image, { headers: { 'User-Agent': HEADERS['User-Agent'] }, signal: AbortSignal.timeout(8000) }).catch(() => null);
-    const ext = extensionOf(file?.headers.get('Content-Type') ?? null);
-    if (!file?.ok || !ext) return json(200, { cover_url: null });
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (bytes.byteLength === 0 || bytes.byteLength > MAX_COVER_BYTES) return json(200, { cover_url: null });
-
-    const name = coverFileName(story.id, ext);
-    const { error: uploadError } = await db.storage
-      .from('public-covers')
-      .upload(name, bytes, { contentType: `image/${ext === 'jpg' ? 'jpeg' : ext}`, upsert: true });
-    if (uploadError) {
-      console.error('cover upload failed', uploadError.message);
+    const id = /^([0-9]{1,10})#bg$/.exec(story.source_id ?? '')![1];
+    let source = await copied(id);
+    if (!source) {
+      const fetched = await copyFromBiblioman(id);
+      if (fetched.busy) return json(200, { cover_url: null, busy: true });
+      source = fetched.name;
+    }
+    if (!source) return json(200, { cover_url: null });
+    const name = coverFileName(story.id, source.split('.').pop()!);
+    const { error: copyError } = await covers.copy(source, name);
+    if (copyError && !/exists/i.test(copyError.message)) {
+      console.error('cover copy failed', copyError.message);
       return json(500, { error: 'could not keep the cover' });
     }
     const cover_url = `livami-cover:${name}`;

@@ -897,3 +897,9 @@ A Biblioman edition is always Bulgarian (source_id `<id>#bg`; the language choic
 ## Preview web deployments can search (PO, 26 Dec 2026)
 
 The PO tests a release on a preview web deployment first (`npx expo export -p web && npx eas-cli deploy`, without `--prod`: https://livami--<id>.expo.app). The google-books and biblioman functions only answered browsers from livami.expo.app, so search found little there. They now also answer `https://livami--<id>.expo.app` (our project's own preview addresses) and still nobody else (`allowedOrigin`).
+
+## Biblioman: cover and chapters on the confirm step (PO, 27 Dec 2026)
+
+Testing on the preview, the PO found a Biblioman edition showed no cover and suggested no chapter count before adding. Now:
+- **Cover:** opening an edition asks the function for a preview (`{ preview: <Biblioman id> }`). It copies that edition's cover from Biblioman to our public-covers bucket once, as `bm-<id>.<ext>`, and the confirm step shows our copy; the phone still never loads Biblioman. When the book is added, the function copies `bm-<id>` inside our storage to the story's own `<story id>-bm.<ext>`, so Biblioman is asked once per edition, however many readers open or add it. Both still come out of the shared budget of 3 requests per 10 seconds.
+- **Chapters:** Biblioman's table of contents is free text. When its lines are plainly chapters ("Глава 1", "Глава първа", "Chapter 3", or lines that are only a number or a Roman numeral), at least 3 of them, the count is suggested as "N · по съдържанието в Библиоман", after other Livami readers' count. Collections and essays (named lines) suggest nothing; the reader always checks it.

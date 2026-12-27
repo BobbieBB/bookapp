@@ -19,7 +19,7 @@ import { chaptersError, finishStory, setListened } from '@/lib/story';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useLookup } from '@/lib/useLookup';
-import { guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBooks, searchDelay, type BookResult, type BookSource } from '@/lib/sources';
+import { bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBooks, searchDelay, type BookResult, type BookSource } from '@/lib/sources';
 import {
   AO3_RATINGS,
   AO3_WARNINGS,
@@ -340,6 +340,9 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
   const bulgarianOnly = book.source === 'biblioman';
   const [chosen, setLanguage] = useState<BookLanguage>(guessLanguage(book.title));
   const language: BookLanguage = bulgarianOnly ? 'bg' : chosen;
+  // Its cover, copied to our side by the function (Biblioman's terms), so the reader sees which edition this is.
+  const preview = useLookup(bulgarianOnly ? `biblioman-cover:${book.key}` : null, () => bibliomanPreviewCover(book.key));
+  const coverUrl = bulgarianOnly ? (preview.data ?? null) : book.coverUrl;
   const [chapters, setChapters] = useState('');
   const [split, setSplit] = useState<SplitKind>('chapter');
   const [status, setStatus] = useState<LibraryStatus>('currently_reading');
@@ -376,7 +379,7 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
   return (
     <Card>
       <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
-        <SmallCover title={book.title} author={book.author} url={book.coverUrl} id={book.key} />
+        <SmallCover title={book.title} author={book.author} url={coverUrl} id={book.key} />
         <View style={{ flex: 1 }}>
           <T v="h2">{book.title}</T>
           <T v="muted">{[book.author, book.publisher, book.year].filter(Boolean).join(' · ')}</T>
@@ -397,7 +400,12 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
               optional={status === 'want_to_read'}
               onBlur={fields.onBlur('chapters')}
               error={fields.show('chapters', sectionsError(split, chapters, t, status === 'want_to_read'), chapters)}
-              suggestFor={{ title: book.title, author: book.author, olWork: book.source === 'open_library' ? book.key : null }}
+              suggestFor={{
+                title: book.title,
+                author: book.author,
+                olWork: book.source === 'open_library' ? book.key : null,
+                biblioman: book.source === 'biblioman' ? (book.chapters ?? null) : null,
+              }}
             />
           </>
         )
