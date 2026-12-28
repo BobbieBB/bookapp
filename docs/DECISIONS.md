@@ -949,6 +949,8 @@ Merging two duplicates that both have readers (moving their progress and discuss
 
 Changes the same day (PO): one **Share** button instead of two (the image where the browser can share or save one, with the text alongside; otherwise the text, plus the screenshot hint in the apps); a short pink line between "My <year> in reading" and the count, on the card and the image; "Not now" on the Home banner hides it only until the app is opened again, so readers keep finding it (from 1 December to 31 January, like the yearly recaps of other apps).
 
+Fix (27 Dec 2026, PO's test on Facebook): sharing the year on the web shares the **image alone**. With the text and its link alongside, Facebook made a link preview ("LIVAMI.APP Livami") instead of posting the picture, and Stories weren't offered. The image says livami.app itself. livami.app and its shared-story page now have a link preview (Open Graph: title, description, `site/og.png` 1200×630), so a pasted link shows the Livami card instead of a bare title.
+
 ## Locked fics: only for logged-in AO3 users (PO, 22 Nov 2026; built 28 Dec 2026, issue #115)
 
 Some authors lock a work on AO3 so it isn't seen outside it. Livami never asks AO3 (no scraping), so the reader says so when adding a fic: **Yes / No / Not sure**, No by default. "Not sure" counts as locked: safer for the author, and easy to change (Yoan, 28 Dec).

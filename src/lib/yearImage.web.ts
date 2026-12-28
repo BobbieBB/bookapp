@@ -232,7 +232,9 @@ export async function shareYearImage(card: YearImage): Promise<'shared' | 'downl
     const nav = web.navigator;
     if (nav.share && nav.canShare?.({ files: [file] })) {
       try {
-        await nav.share({ files: [file], text: card.shareText });
+        // The image alone: with text (and its link) alongside, Facebook and Instagram post a link preview instead of
+        // the picture, and Stories don't offer at all (PO, 27 Dec 2026). The image says livami.app itself.
+        await nav.share({ files: [file] });
         return 'shared';
       } catch (e) {
         if ((e as Error)?.name === 'AbortError') return 'shared';
