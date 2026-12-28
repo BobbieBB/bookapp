@@ -11,7 +11,7 @@ import { useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { inMyOrder, useMyLibrary } from '@/lib/library';
 import { useLibraryOrder } from '@/lib/libraryOrder';
-import { listMessage, shareText } from '@/lib/share';
+import { listMessage, shareable, shareText } from '@/lib/share';
 import { STATUS_KEY, type LibraryStatus, type StoryKind } from '@/lib/types';
 import { space, useTheme } from '@/theme';
 
@@ -35,6 +35,8 @@ export default function Library() {
   const mine = order === 'mine' ? inMyOrder(ofKind) : ofKind; // loaded newest first = Recent
   const shown = mine.filter((e) => filter === 'all' || e.status === filter);
 
+  const toShare = shareable(shown.map((e) => e.story));
+
   // Arranging works on the whole list of this kind (All): moving within a status filter would leave the
   // hidden ones' places unclear.
   function startArranging() {
@@ -46,7 +48,7 @@ export default function Library() {
   async function shareList() {
     setShareNote('');
     try {
-      const how = await shareText(listMessage(shown.map((e) => e.story), { kind, filter }, t));
+      const how = await shareText(listMessage(toShare, { kind, filter }, t));
       if (how === 'copied') setShareNote(t('library.shareCopied'));
     } catch {
       setShareNote(t('library.shareFailed'));
@@ -131,7 +133,7 @@ export default function Library() {
             <T v="muted">{t('library.emptyHint')}</T>
           </Card>
         )}
-        {!loading && shown.length > 0 && !arranging ? <Button variant="link" title={t('library.shareList')} onPress={shareList} /> : null}
+        {!loading && toShare.length > 0 && !arranging ? <Button variant="link" title={t('library.shareList')} onPress={shareList} /> : null}
         {shareNote ? <T v="muted">{shareNote}</T> : null}
         <ErrorText>{error}</ErrorText>
       </ScrollView>

@@ -949,3 +949,12 @@ Merging two duplicates that both have readers (moving their progress and discuss
 
 Changes the same day (PO): one **Share** button instead of two (the image where the browser can share or save one, with the text alongside; otherwise the text, plus the screenshot hint in the apps); a short pink line between "My <year> in reading" and the count, on the card and the image; "Not now" on the Home banner hides it only until the app is opened again, so readers keep finding it (from 1 December to 31 January, like the yearly recaps of other apps).
 
+## Locked fics: only for logged-in AO3 users (PO, 22 Nov 2026; built 28 Dec 2026, issue #115)
+
+Some authors lock a work on AO3 so it isn't seen outside it. Livami never asks AO3 (no scraping), so the reader says so when adding a fic: **Yes / No / Not sure**, No by default. "Not sure" counts as locked: safer for the author, and easy to change (Yoan, 28 Dec).
+- **One story, shared rooms.** Only readers who added a locked fic, and moderators, see its title, author and page. It is never in Discover, Livami search, "Did you mean…?", ship or fandom search, or counts. The database enforces it (`stories_read`), so it holds when `FICS_IN_DISCOVER` is turned on again.
+- **Getting in:** by adding the fic with its AO3 link (`join_locked_fic`). Pasting the link shows the usual empty form and doesn't say the fic is here. A story id is not enough. We can't check that the reader has an AO3 account.
+- **Marks:** each reader changes only their own, on the fic's page. It stays locked while anyone's mark remains. A mark outlives its reader's account and library entry, so leaving never exposes a fic.
+- **Moderators** can lock a fic, keep it visible, or go back to the readers' marks (story page → Moderator). Hide and removal requests stay as they are.
+- **Sharing:** no "Share with a friend" on a locked fic, and "Share this list" leaves it out.
+- **Limits:** fics added before this start visible until a reader marks them. A locked fic added without a link can't be matched, so a second reader gets their own copy.

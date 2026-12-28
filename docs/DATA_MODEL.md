@@ -8,7 +8,8 @@ table. Anonymous users (`anon`) have no access at all.
 | Table | What it holds | Who can read |
 |---|---|---|
 | `profiles` | Username, display name, what you read (books / fanfic), favourite genres and fandoms, which terms version you accepted and when, the age tick, the admin and suspension flags | Logged-in users read the public columns (`id`, `username`, `display_name`, `avatar_url`, `reads_books`, `reads_fanfic`, `favourite_genres`, `favourite_fandoms`, `created_at`); the terms columns, the age tick and the admin and suspension flags only you, through `my_profile()` (14 Nov 2026) |
-| `stories` | One catalogue for books and fics (`kind`), metadata only, link to source | Logged-in users; hidden stories only for their creator and admins |
+| `stories` | One catalogue for books and fics (`kind`), metadata only, link to source | Logged-in users; hidden stories only for their creator and admins; locked fics (`is_locked`) only for readers who have them, their creator and admins |
+| `fic_lock_marks` | A reader's "only for logged-in AO3 users" mark on a fic, once per reader. `stories.is_locked` follows the marks, unless a moderator decided (`stories.lock_override`). Changed only through `set_fic_lock` / `admin_set_fic_lock` | You (your own marks) |
 | `library_entries` | Your status, progress, favourite flag and visibility per story | Only you: `visibility` can only be `private` (constraint `library_entries_private`, 14 Nov 2026); counts across readers go through security definer functions |
 | `discussions` | One per chapter (or 25-page range) per story, plus one Epilogue room | Logged-in users (existence is not a spoiler) |
 | `comments` | Comments and replies (one level of `parent_id`); `author_id` is empty once the author deleted their account | Only readers who unlocked that discussion |

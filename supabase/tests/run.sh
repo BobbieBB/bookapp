@@ -41,6 +41,7 @@ psql -v ON_ERROR_STOP=1 -d $DB -f tests/adult_confirmed.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/section_labels.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/missing_chapter_counts.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/fic_without_link.test.sql
+psql -v ON_ERROR_STOP=1 -d $DB -f tests/locked_fics.test.sql
 bash tests/account_race.test.sh
 bash tests/bump_race.test.sh
 bash tests/push_race.test.sh

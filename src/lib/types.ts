@@ -34,6 +34,8 @@ export type Story = {
   source_url: string | null;
   /** A book's cover from Open Library or Google Books; never set for fics. */
   cover_url?: string | null;
+  /** A fic only for logged-in AO3 users: only readers who added it see it (docs/DECISIONS.md, "Locked fics"). */
+  is_locked?: boolean;
 };
 
 export type LibraryEntry = {

@@ -1,7 +1,8 @@
 import { serviceClient } from '../../../test/service';
 import { recordRequests } from '../../../test/network';
 import { searchStories } from '../discover';
-import { addToLibrary, createFic, createManualBook } from '../stories';
+import { findFicMatches } from '../sameFic';
+import { addToLibrary, createFic, createManualBook, setFicLock } from '../stories';
 import { supabase } from '../supabase';
 
 // Search Livami by title or author (PO, 16 Nov 2026). Real readers on local Supabase; titles and authors
@@ -107,6 +108,17 @@ it('finds stories by author, case does not matter', async () => {
   await as(reader);
   const hits = await searchStories(`PENNAME ${run}`);
   expect(hits.map((h) => h.title)).toEqual(['Something else entirely']);
+});
+
+it('a locked fic: only for a reader who has it (issue #115); it is not offered in "Did you mean…?" either', async () => {
+  await as(other);
+  const { id } = await fic(`Locked Wings ${run}`, 'velvet_invented');
+  await addToLibrary(id, 'currently_reading');
+  await setFicLock(id, true);
+  expect((await searchStories(`locked wings ${run}`)).map((h) => h.id)).toEqual([id]);
+  await as(reader);
+  expect(await searchStories(`locked wings ${run}`)).toEqual([]);
+  expect(await findFicMatches(`Locked Wings ${run}`, 'velvet_invented')).toEqual({ same: null, close: [] });
 });
 
 it('fewer than 3 letters finds nothing', async () => {

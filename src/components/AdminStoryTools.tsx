@@ -6,13 +6,30 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { formatDay } from '@/components/TermsChangeNotice';
-import { Button, Card, ErrorText, T } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, T } from '@/components/ui';
 import { useLanguage, useT } from '@/i18n';
-import { deleteStory, setStoryHidden, storyFacts } from '@/lib/admin';
+import { decideFicLock, deleteStory, setStoryHidden, storyFacts } from '@/lib/admin';
 import { useLookup } from '@/lib/useLookup';
 import { space } from '@/theme';
 
-export function AdminStoryTools({ storyId, hidden, onChanged }: { storyId: string; hidden: boolean; onChanged: () => void }) {
+const LOCK_CHOICES = [
+  [null, 'adminStory.lockReaders'],
+  [true, 'adminStory.lockOn'],
+  [false, 'adminStory.lockOff'],
+] as const;
+
+export function AdminStoryTools({
+  storyId,
+  hidden,
+  lock,
+  onChanged,
+}: {
+  storyId: string;
+  hidden: boolean;
+  /** Fics only: the moderator's decision about the AO3 lock, null while the readers' marks decide. */
+  lock?: { decision: boolean | null };
+  onChanged: () => void;
+}) {
   const t = useT();
   const { language } = useLanguage();
   const facts = useLookup(storyId, () => storyFacts(storyId));
@@ -61,6 +78,22 @@ export function AdminStoryTools({ storyId, hidden, onChanged }: { storyId: strin
           onPress={() => void act(() => setStoryHidden(storyId, !hidden), onChanged)}
         />
         {hidden ? <T v="muted">{t('adminStory.hiddenNote')}</T> : null}
+
+        {lock ? (
+          <View style={{ gap: space.s }}>
+            <T v="label">{t('adminStory.lock')}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+              {LOCK_CHOICES.map(([decision, label]) => (
+                <Chip
+                  key={label}
+                  label={t(label)}
+                  active={lock.decision === decision}
+                  onPress={() => (busy || lock.decision === decision ? undefined : void act(() => decideFicLock(storyId, decision), onChanged))}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
 
         {f && !f.can_delete ? (
           <T v="muted">{t('adminStory.cannotDelete')}</T>

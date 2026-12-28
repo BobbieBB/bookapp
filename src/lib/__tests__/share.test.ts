@@ -1,7 +1,7 @@
 import { Share } from 'react-native';
 
 import { translate } from '../../i18n';
-import { LIST_SHARE_MAX, listMessage, shareMessage, shareStory, shareUrl, storyPathFromUrl } from '../share';
+import { LIST_SHARE_MAX, listMessage, shareable, shareMessage, shareStory, shareUrl, storyPathFromUrl } from '../share';
 
 // "Share with a friend" (PO, 16 Nov 2026): one story, its title and a link; never how far you've read.
 const en = (key: Parameters<typeof translate>[1], params?: Parameters<typeof translate>[2]) => translate('en', key, params);
@@ -66,6 +66,10 @@ describe('sharing a list (PO, 27 Nov 2026)', () => {
     const text = listMessage([fic, { ...fic, source_url: 'https://example.test/x' }], { kind: 'fanfic', filter: 'all' }, en);
     expect(text).toContain('  AO3: https://archiveofourown.org/works/123\n  Livami: https://livami.app/s/');
     expect(text).not.toContain('example.test');
+  });
+
+  it('leaves locked fics out (issue #115)', () => {
+    expect(shareable([fic, { ...fic, id, is_locked: true }, { ...fic, is_locked: false }]).map((s) => s.id)).toEqual([id2, id2]);
   });
 
   it('stops at the limit and says how many more', () => {

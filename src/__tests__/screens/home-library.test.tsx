@@ -7,7 +7,7 @@ import Home from '../../../app/(tabs)/index';
 import Library from '../../../app/(tabs)/library';
 import { renderScreen as renderRoute } from '../../../test/router';
 import type { Language } from '../../i18n';
-import { addToLibrary, createBook, createFic } from '../../lib/stories';
+import { addToLibrary, createBook, createFic, setFicLock } from '../../lib/stories';
 import { HOME_FIRST_STORAGE_KEY } from '../../lib/homeFirst';
 import { supabase } from '../../lib/supabase';
 
@@ -178,6 +178,23 @@ describe('Library', () => {
       expect(message).not.toMatch(/chapter \d|\d+ of \d+/i); // never how far you've read
     } finally {
       spy.mockRestore();
+    }
+  });
+
+  it('"Share this list" is gone when every fic in it is locked (issue #115)', async () => {
+    const { data: held } = await supabase.from('library_entries').select('story_id, stories!inner(title)').eq('stories.title', 'Held fic').single().throwOnError();
+    await renderScreen('en', Library);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Fanfiction' }));
+    expect(await screen.findByRole('button', { name: 'Share this list' }, { timeout: 8000 })).toBeOnTheScreen();
+    await setFicLock(held!.story_id, true);
+    try {
+      screen.unmount();
+      await renderScreen('en', Library);
+      await fireEvent.press(await screen.findByRole('button', { name: 'Fanfiction' }));
+      expect(await screen.findAllByText('Held fic', {}, { timeout: 8000 })).not.toHaveLength(0);
+      expect(screen.queryByRole('button', { name: 'Share this list' })).toBeNull();
+    } finally {
+      await setFicLock(held!.story_id, false);
     }
   });
 });

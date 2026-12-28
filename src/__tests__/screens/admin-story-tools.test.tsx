@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 import StoryScreen from '../../../app/story/[id]';
 import { setAdmin } from '../../../test/database';
 import { renderScreen } from '../../../test/router';
-import { addToLibrary, createManualBook } from '../../lib/stories';
+import { addToLibrary, createFic, createManualBook, setFicLock } from '../../lib/stories';
 import { supabase } from '../../lib/supabase';
 
 // Moderator tools on a story page (docs/DECISIONS.md, "Moderator: hide or delete a book"). Real readers on the
@@ -76,4 +76,63 @@ it('a book others read can only be hidden', async () => {
     async () => expect((await supabase.from('stories').select('is_hidden').eq('id', shared).single()).data?.is_hidden).toBe(true),
     { timeout: 8000 },
   );
+});
+
+// Issue #115: a fic only for logged-in AO3 users. Readers change only their own mark; a moderator overrules.
+describe('the AO3 lock', () => {
+  const LABEL = 'Only for logged-in AO3 users';
+  const route = { 'story/[id]': StoryScreen };
+  let fic: string;
+  const locked = async () => (await supabase.from('stories').select('is_locked').eq('id', fic).single().throwOnError()).data!.is_locked;
+
+  beforeAll(async () => {
+    await as(reader);
+    fic = (
+      await createFic({ ao3Link: null, title: `Invented Lock ${run}`, author: 'C. Writer', fandom: 'Invented', ship: '', complete: true, chapters: 2, rating: 'Not Rated', warnings: [] })
+    ).id;
+    await addToLibrary(fic, 'currently_reading');
+  });
+
+  it('a reader marks it and takes the mark back', async () => {
+    await as(reader);
+    await renderScreen('en', route, `/story/${fic}`);
+    await fireEvent(await screen.findByLabelText(LABEL, {}, { timeout: 8000 }), 'valueChange', true);
+    expect(await screen.findByText('Only readers who added this fic can see it on Livami.', {}, { timeout: 8000 })).toBeOnTheScreen();
+    expect(await locked()).toBe(true);
+    await waitFor(() => expect(screen.queryByText(/share (it )?with a friend/i)).toBeNull(), { timeout: 8000 });
+    await waitFor(() => expect(screen.getByLabelText(LABEL)).toBeEnabled(), { timeout: 8000 });
+    await fireEvent(screen.getByLabelText(LABEL), 'valueChange', false);
+    await waitFor(() => expect(screen.queryByText('Only readers who added this fic can see it on Livami.')).toBeNull(), { timeout: 8000 });
+    expect(await locked()).toBe(false);
+  });
+
+  it('a moderator locks it; the reader sees it isn’t their mark', async () => {
+    await as(mod);
+    await renderScreen('en', route, `/story/${fic}`);
+    const tools = within(await screen.findByTestId('admin-story-tools', {}, { timeout: 8000 }));
+    await fireEvent.press(tools.getByRole('button', { name: 'Locked' }));
+    await waitFor(async () => expect(await locked()).toBe(true), { timeout: 8000 });
+    screen.unmount();
+    await as(reader);
+    await renderScreen('en', route, `/story/${fic}`);
+    expect(await screen.findByText(/another reader or a moderator marked it/, {}, { timeout: 8000 })).toBeOnTheScreen();
+  });
+
+  it('a moderator keeps it visible in spite of a mark, and can hand it back to readers', async () => {
+    await as(reader);
+    await setFicLock(fic, true);
+    await as(mod);
+    await renderScreen('en', route, `/story/${fic}`);
+    const tools = within(await screen.findByTestId('admin-story-tools', {}, { timeout: 8000 }));
+    await fireEvent.press(tools.getByRole('button', { name: 'Visible' }));
+    await waitFor(async () => expect(await locked()).toBe(false), { timeout: 8000 });
+    await waitFor(() => expect(tools.getByRole('button', { name: 'As readers marked it' })).toBeEnabled(), { timeout: 8000 });
+    await waitFor(
+      async () => {
+        await fireEvent.press(tools.getByRole('button', { name: 'As readers marked it' }));
+        expect(await locked()).toBe(true);
+      },
+      { timeout: 8000 },
+    );
+  });
 });

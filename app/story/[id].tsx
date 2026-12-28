@@ -26,7 +26,7 @@ import { progressLine, statusKey, type Translate } from '@/lib/library';
 import { track } from '@/lib/analytics';
 import { requestChapterCount } from '@/lib/moderation';
 import { shareStory } from '@/lib/share';
-import { addToLibrary, AO3_RATINGS, AO3_WARNINGS, removeFromLibrary, setFicLink } from '@/lib/stories';
+import { addToLibrary, AO3_RATINGS, AO3_WARNINGS, markedLocked, removeFromLibrary, setFicLink, setFicLock } from '@/lib/stories';
 import { normaliseAo3Link } from '@/lib/sources';
 import {
   canComplete,
@@ -105,7 +105,7 @@ export default function StoryScreen() {
             />
           ) : null}
           {shown.story.kind === 'book' ? <BookReviews storyId={shown.story.id} version={version} /> : null}
-          {profile?.is_admin ? <AdminStoryTools storyId={shown.story.id} hidden={shown.story.is_hidden} onChanged={reload} /> : null}
+          {profile?.is_admin ? <AdminStoryTools storyId={shown.story.id} hidden={shown.story.is_hidden} lock={shown.story.kind === 'fanfic' ? { decision: shown.story.lock_override ?? null } : undefined} onChanged={reload} /> : null}
         </>
       ) : page.error instanceof StoryUnavailable ? (
         <View style={{ gap: space.m }}>
@@ -367,12 +367,12 @@ function StoryBody({
           <T v="body">{story.author_name}</T>
           {story.source === 'biblioman' && story.source_id ? <BibliomanCredit id={story.source_id} /> : null}
           {story.has_chapters && count ? <T v="muted">{t(COUNT[sectionLabel(story)], { count })}</T> : null}
-          <OtherReaders others={others} inLibrary={!!entry} />
+          <OtherReaders others={others} inLibrary={!!entry} locked={!!story.is_locked} />
           {entry && story.kind === 'book' && story.has_chapters && story.total_sections !== null ? <WrongChapterCountLink wrong={wrongCount} label={sectionLabel(story)} /> : null}
-          {/* One story, never the library or how far you've read (PO, 16 Nov 2026). Not for a hidden story: its
-              link would open for nobody else. */}
+          {/* One story, never the library or how far you've read (PO, 16 Nov 2026). Not for a hidden story or a
+              locked fic: the link would open for nobody else. */}
           {/* Lined up with the title, like "Wrong chapter count?" (PO, 20 Nov: it sat off to the right). */}
-          {story.is_hidden ? null : (
+          {story.is_hidden || story.is_locked ? null : (
             <View style={{ alignSelf: 'flex-start' }}>
               <Button
                 variant="link"
@@ -406,6 +406,7 @@ function StoryBody({
           ) : !story.source_url && entry ? (
             <AddFicLink storyId={story.id} onAdded={onChanged} />
           ) : null}
+          <FicLock story={story} inLibrary={!!entry} onChanged={onChanged} />
         </View>
       ) : null}
 
@@ -671,6 +672,44 @@ function ProgressLine({
 }
 
 
+/**
+ * "Only for logged-in AO3 users" (issue #115): what the lock means, and the reader's own mark. It can stay locked
+ * without theirs (another reader's mark, a moderator), or stay visible in spite of it (a moderator).
+ */
+function FicLock({ story, inLibrary, onChanged }: { story: StoryDetails; inLibrary: boolean; onChanged: () => void }) {
+  const t = useT();
+  const loaded = useLookup(inLibrary ? `fic-lock:${story.id}` : null, () => markedLocked(story.id));
+  // What the last tap saved. The lock it left counts until the page reloads (a new `story`).
+  const [saved, setSaved] = useState<{ mine: boolean; locked: boolean; base: StoryDetails } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const mine = saved?.mine ?? loaded.data;
+  const locked = saved?.base === story ? saved.locked : !!story.is_locked;
+
+  async function change(mark: boolean) {
+    setBusy(true);
+    setFailed(false);
+    try {
+      setSaved({ mine: mark, locked: await setFicLock(story.id, mark), base: story });
+      onChanged();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: space.xs }}>
+      {inLibrary && mine !== undefined ? <Toggle label={t('story.lockMine')} value={mine} onChange={(v) => void change(v)} disabled={busy} /> : null}
+      {locked ? <T v="muted">{t('story.locked')}</T> : null}
+      {locked && mine === false ? <T v="muted">{t('story.lockedByOther')}</T> : null}
+      {mine && story.lock_override === false ? <T v="muted">{t('story.lockOverruled')}</T> : null}
+      {failed ? <ErrorText>{t('story.actionFailed')}</ErrorText> : null}
+    </View>
+  );
+}
+
 /** A fic added without a link (decision G): "Add the AO3 link", once a reader has it. */
 function AddFicLink({ storyId, onAdded }: { storyId: string; onAdded: () => void }) {
   const { c, fonts } = useTheme();
@@ -726,7 +765,7 @@ function AddFicLink({ storyId, onAdded }: { storyId: string; onAdded: () => void
  * Whether you're reading it alone (tester request via the PO, 2 Dec 2026): other readers right now, else in all, else
  * "only you so far" (only to someone who has it). Counts only, never who.
  */
-function OtherReaders({ others, inLibrary }: { others: StoryReaders | null; inLibrary: boolean }) {
+function OtherReaders({ others, inLibrary, locked }: { others: StoryReaders | null; inLibrary: boolean; locked: boolean }) {
   const t = useT();
   const { c } = useTheme();
   if (!others) return null;
@@ -736,7 +775,7 @@ function OtherReaders({ others, inLibrary }: { others: StoryReaders | null; inLi
       : others.readers > 0
         ? t('story.othersHave', { count: others.readers })
         : inLibrary
-          ? t('story.onlyYou')
+          ? t(locked ? 'story.onlyYouLocked' : 'story.onlyYou') // a locked fic is not for sharing
           : null;
   if (!text) return null;
   return (

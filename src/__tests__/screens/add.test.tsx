@@ -254,6 +254,56 @@ describe('a fic without a link that is already in Livami', () => {
   });
 });
 
+// Issue #115: a fic only for logged-in AO3 users is seen only by readers who add it themselves.
+describe('a fic locked to logged-in AO3 users', () => {
+  const work = (Date.now() % 1e8) + 1e9;
+  const link = `https://archiveofourown.org/works/${work}`;
+  const title = `Locked Lantern ${run}`;
+  const row = async (t: string) => (await supabase.from('stories').select('id, title, is_locked').eq('title', t).maybeSingle().throwOnError()).data;
+
+  async function fill(url: string, name: string) {
+    jest.useRealTimers();
+    await open('en');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Fanfiction' }));
+    await fireEvent.changeText(await screen.findByLabelText('AO3 link'), url);
+    await fireEvent.changeText(await screen.findByLabelText('Title', {}, { timeout: 8000 }), name);
+    await fireEvent.changeText(screen.getByLabelText('Author'), 'velvet_invented');
+    await fireEvent.changeText(screen.getByLabelText('Fandom'), `Lock Fandom ${run}`);
+    await fireEvent.changeText(screen.getByLabelText('Chapters'), '3');
+  }
+
+  it.each(['Yes', 'Not sure'])('%s locks it', async (answer) => {
+    const name = `${title} ${answer}`;
+    await fill(`https://archiveofourown.org/works/${work + (answer === 'Yes' ? 1 : 2)}`, name);
+    expect(screen.queryByText(/Only readers who add this fic themselves/)).toBeNull(); // No is the default
+    await fireEvent.press(screen.getByRole('button', { name: answer }));
+    expect(screen.getByText(/Only readers who add this fic themselves/)).toBeOnTheScreen();
+    await pressAdd();
+    await waitFor(async () => expect(await row(name)).toMatchObject({ is_locked: true }), { timeout: 8000 });
+  });
+
+  it('No leaves it as it was', async () => {
+    await fill(`https://archiveofourown.org/works/${work + 3}`, `${title} open`);
+    await pressAdd();
+    await waitFor(async () => expect(await row(`${title} open`)).toMatchObject({ is_locked: false }), { timeout: 8000 });
+  });
+
+  it('someone else’s is not given away by its link; adding it joins the same fic, still locked after "No"', async () => {
+    const id = sql(
+      `insert into public.stories (kind, title, author_name, source, source_url, status, has_chapters, published_sections, total_sections, is_locked)
+       values ('fanfic', '${title}', 'velvet_invented', 'ao3', '${link}', 'completed', true, 3, 3, true) returning id;`,
+    ).match(/[0-9a-f-]{36}/)![0];
+    await fill(link, 'What I call it');
+    expect(screen.queryByText('Already on Livami')).toBeNull();
+    expect(screen.queryByText(title)).toBeNull();
+    await pressAdd();
+    await waitFor(async () => expect(await row(title)).toEqual({ id, title, is_locked: true }), { timeout: 8000 });
+    expect(await row('What I call it')).toBeNull();
+    const { data } = await supabase.from('library_entries').select('status').eq('story_id', id).single();
+    expect(data).toEqual({ status: 'currently_reading' });
+  });
+});
+
 it('"I have a link after all" brings the link field back', async () => {
   await open('bg');
   await fireEvent.press(await screen.findByRole('button', { name: 'Фенфикшън' }));

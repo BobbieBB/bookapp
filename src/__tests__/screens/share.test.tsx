@@ -32,7 +32,7 @@ async function signUp(name: string): Promise<User> {
 }
 
 let n = 0;
-const fic = (title: string) =>
+const fic = (title: string, locked = false) =>
   createFic({
     ao3Link: `https://archiveofourown.org/works/${(parseInt(run, 36) % 1_000_000_000) + 3300 + n++}`,
     title,
@@ -43,6 +43,7 @@ const fic = (title: string) =>
     chapters: 3,
     rating: 'Not Rated',
     warnings: [],
+    locked,
   });
 
 let sharer: User;
@@ -87,6 +88,19 @@ describe('a story that is not available', () => {
     screen.unmount();
     await renderScreen('bg', routes, '/story/not-a-story');
     expect(await screen.findByText('Тази история не е достъпна', {}, { timeout: 8000 })).toBeOnTheScreen();
+  });
+
+  it('a locked fic: not from a friend’s link, and its reader isn’t offered Share (issue #115)', async () => {
+    await supabase.auth.signInWithPassword({ email: sharer.email, password });
+    const lockedId = (await fic(`Locked Away ${run}`, true)).id;
+    await renderScreen('en', routes, `/story/${lockedId}`);
+    expect(await screen.findByText('Only readers who added this fic can see it on Livami.', {}, { timeout: 8000 })).toBeOnTheScreen();
+    expect(screen.queryByText('Share with a friend')).toBeNull();
+    screen.unmount();
+    await supabase.auth.signInWithPassword({ email: friend.email, password });
+    await renderScreen('en', routes, `/story/${lockedId}`);
+    expect(await screen.findByText('This story isn’t available', {}, { timeout: 8000 })).toBeOnTheScreen();
+    expect(screen.queryByText(`Locked Away ${run}`)).toBeNull();
   });
 
   it('its creator still sees a hidden story, without Share', async () => {
