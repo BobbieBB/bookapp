@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AddButton } from '@/components/AddButton';
 import { useMyCoverUrls } from '@/components/CustomCover';
+import { LibraryError } from '@/components/LibraryError';
 import { StoryRow } from '@/components/StoryRow';
 import { SuspensionBanner } from '@/components/SuspensionBanner';
 import { TermsChangeNotice } from '@/components/TermsChangeNotice';
@@ -28,7 +29,7 @@ export default function Home() {
   const { language } = useLanguage();
   const { session, profile } = useAuth();
   // The whole library, so Home can tell "nothing added yet" from "nothing being read right now".
-  const { entries: library, loading, error } = useMyLibrary(session?.user.id);
+  const { entries: library, loading, error, reload } = useMyLibrary(session?.user.id);
   // A caught-up WIP comes back to Home when someone reports a new chapter ("Chapter 17 is out").
   const newChapterOut = (e: (typeof library)[number]) =>
     e.status === 'finished' && e.story.kind === 'fanfic' && e.story.status === 'ongoing' && (e.story.published_sections ?? 0) > e.progress_section;
@@ -106,14 +107,14 @@ export default function Home() {
               ) : null}
             </View>
           ))
-        ) : (
+        ) : error === 'load' && !library.length ? null : (
           <Card>
             <T v="h2">{library.length ? t('home.idleTitle') : t('home.emptyTitle')}</T>
             <T v="muted">{library.length ? t('home.idleHint') : t('home.emptyHint')}</T>
             {library.length ? <Button variant="link" title={t('home.toLibrary')} onPress={() => router.navigate('/library')} /> : null}
           </Card>
         )}
-        <ErrorText>{error}</ErrorText>
+        {loading ? null : <LibraryError error={error} onRetry={() => void reload()} />}
 
         {notices.data?.length ? (
           <View style={{ gap: space.m }}>

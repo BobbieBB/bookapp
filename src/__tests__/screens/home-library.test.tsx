@@ -5,6 +5,7 @@ import { Share } from 'react-native';
 
 import Home from '../../../app/(tabs)/index';
 import Library from '../../../app/(tabs)/library';
+import { failRequests } from '../../../test/network';
 import { renderScreen as renderRoute } from '../../../test/router';
 import type { Language } from '../../i18n';
 import { addToLibrary, createBook, createFic } from '../../lib/stories';
@@ -182,3 +183,26 @@ describe('Library', () => {
   });
 });
 
+// Offline, Library said "No books here yet" and Home "Nothing on the go yet", with a raw "TypeError: Failed to fetch".
+describe('when the library can’t be loaded', () => {
+  const libraryReads = (url: string, method: string) => method === 'GET' && url.includes('/rest/v1/library_entries');
+  const LOST = 'We couldn’t load your library. Check your connection and try again.';
+
+  it.each([
+    ['Library', Library, 'No books here yet'],
+    ['Home', Home, 'Nothing on the go yet'],
+  ])('%s says so instead of looking empty, and can try again', async (_name, Screen, empty) => {
+    const online = failRequests(libraryReads);
+    try {
+      await renderScreen('en', Screen);
+      expect(await screen.findByText(LOST, {}, { timeout: 15000 })).toBeOnTheScreen();
+      expect(screen.queryByText(empty)).toBeNull();
+      expect(screen.queryByText(/TypeError|Network request failed|fetch/i)).toBeNull();
+    } finally {
+      online();
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findAllByText('Chaptered', {}, { timeout: 8000 })).not.toHaveLength(0);
+    expect(screen.queryByText(LOST)).toBeNull();
+  }, 40000);
+});

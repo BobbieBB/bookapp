@@ -5,8 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AddButton } from '@/components/AddButton';
 import { ArrangeList } from '@/components/ArrangeList';
 import { useMyCoverUrls } from '@/components/CustomCover';
+import { LibraryError } from '@/components/LibraryError';
 import { StoryRow } from '@/components/StoryRow';
-import { Button, Card, Chip, ErrorText, T } from '@/components/ui';
+import { Button, Card, Chip, T } from '@/components/ui';
 import { useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { inMyOrder, useMyLibrary } from '@/lib/library';
@@ -23,7 +24,7 @@ export default function Library() {
   const { session, profile } = useAuth();
   const [kind, setKind] = useState<StoryKind>(profile?.reads_books === false ? 'fanfic' : 'book');
   const [filter, setFilter] = useState<LibraryStatus | 'all'>('all');
-  const { entries, loading, error, saveOrder } = useMyLibrary(session?.user.id);
+  const { entries, loading, error, reload, saveOrder } = useMyLibrary(session?.user.id);
   const coverUrls = useMyCoverUrls(entries);
   const [order, setOrder] = useLibraryOrder();
   const [arranging, setArranging] = useState(false);
@@ -125,7 +126,7 @@ export default function Library() {
           <ArrangeList entries={shown} coverUrls={coverUrls} onReorder={saveOrder} onDragging={setDragging} />
         ) : shown.length ? (
           shown.map((e) => <StoryRow key={e.story_id} entry={e} showStatus={filter === 'all'} coverUrl={coverUrls[e.story_id]} />)
-        ) : (
+        ) : error === 'load' ? null : (
           <Card>
             <T v="h2">{kind === 'book' ? t('library.emptyBooks') : t('library.emptyFics')}</T>
             <T v="muted">{t('library.emptyHint')}</T>
@@ -133,7 +134,7 @@ export default function Library() {
         )}
         {!loading && shown.length > 0 && !arranging ? <Button variant="link" title={t('library.shareList')} onPress={shareList} /> : null}
         {shareNote ? <T v="muted">{shareNote}</T> : null}
-        <ErrorText>{error}</ErrorText>
+        {loading ? null : <LibraryError error={error} onRetry={() => void reload()} />}
       </ScrollView>
     </SafeAreaView>
   );

@@ -85,7 +85,14 @@ export default function YearScreen() {
             </View>
           ) : null}
           {shown.undated > 0 ? <T v="muted">{t('year.undated', { count: shown.undated })}</T> : null}
-          {userId ? <GoalEditor key={year} userId={userId} year={year} goal={shown.goal} onSaved={() => setAttempt((a) => a + 1)} /> : null}
+          {!userId ? null : shown.goal ? (
+            <GoalEditor key={year} userId={userId} year={year} goal={shown.goal} onSaved={() => setAttempt((a) => a + 1)} />
+          ) : (
+            <View style={{ gap: space.m }}>
+              <ErrorText>{t('year.goalLoadFailed')}</ErrorText>
+              <Button variant="secondary" title={t('year.retry')} onPress={() => setAttempt((a) => a + 1)} />
+            </View>
+          )}
           <T v="muted">{t('year.private')}</T>
         </>
       ) : page.error ? (
@@ -158,22 +165,22 @@ export function yearImageOf(s: YearSummary, t: Translate, language: 'en' | 'bg')
     return p && target ? { ...p, text: p.reached ? t('year.goalReached', { target }) : t('year.goalProgress', { done, target }) } : null;
   };
   const sections: YearImage['sections'] = [];
-  if (s.books > 0 || s.goal.books) {
+  if (s.books > 0 || s.goal?.books) {
     sections.push({
       title: t('year.sectionBooks'),
       headline: t('year.books', { count: s.books }),
-      goal: goalOf(s.books, s.goal.books),
+      goal: goalOf(s.books, s.goal?.books ?? null),
       details: [
         s.pages > 0 ? `${big(s.pages)} ${t('year.pages')}` : '',
         s.longest ? `${t('year.longest')}: ${t('year.longestValue', { title: s.longest.title, pages: big(s.longest.page_count ?? 0) })}` : '',
       ].filter(Boolean),
     });
   }
-  if (s.fics > 0 || s.goal.fics) {
+  if (s.fics > 0 || s.goal?.fics) {
     sections.push({
       title: t('year.sectionFics'),
       headline: t('year.fics', { count: s.fics }),
-      goal: goalOf(s.fics, s.goal.fics),
+      goal: goalOf(s.fics, s.goal?.fics ?? null),
       details: [
         s.chapters > 0 ? `${big(s.chapters)} ${t('year.chapters')}` : '',
         s.topFandom ? `${t('year.fandom')}: ${t('year.fandomValue', { name: s.topFandom.name, count: s.topFandom.count })}` : '',
@@ -240,7 +247,7 @@ function YearCard({ summary: s }: { summary: YearSummary }) {
   const text = (size: number, color = CARD.ink, family = fonts.body) => ({ fontFamily: family, fontSize: size, color, textAlign: 'center' as const });
   const big = (n: number) => groupDigits(n, language);
 
-  if (s.finished.length === 0 && !s.goal.books && !s.goal.fics) {
+  if (s.finished.length === 0 && !s.goal?.books && !s.goal?.fics) {
     return (
       <Card tone="mine">
         <T v="overline">{t('year.kicker', { year: s.year })}</T>
@@ -278,10 +285,10 @@ function YearCard({ summary: s }: { summary: YearSummary }) {
         </Text>
       </View>
 
-      {s.books > 0 || s.goal.books ? (
+      {s.books > 0 || s.goal?.books ? (
         <Section title={t('year.sectionBooks')}>
           <Text style={[text(28, CARD.ink, fonts.display)]}>{t('year.books', { count: s.books })}</Text>
-          <Goal done={s.books} target={s.goal.books} />
+          <Goal done={s.books} target={s.goal?.books ?? null} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, justifyContent: 'center' }}>
             {s.pages > 0 ? <Stat value={big(s.pages)} label={t('year.pages')} /> : null}
           </View>
@@ -290,10 +297,10 @@ function YearCard({ summary: s }: { summary: YearSummary }) {
         </Section>
       ) : null}
 
-      {s.fics > 0 || s.goal.fics ? (
+      {s.fics > 0 || s.goal?.fics ? (
         <Section title={t('year.sectionFics')}>
           <Text style={[text(28, CARD.ink, fonts.display)]}>{t('year.fics', { count: s.fics })}</Text>
-          <Goal done={s.fics} target={s.goal.fics} />
+          <Goal done={s.fics} target={s.goal?.fics ?? null} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s, justifyContent: 'center' }}>
             {s.chapters > 0 ? <Stat value={big(s.chapters)} label={t('year.chapters')} /> : null}
           </View>

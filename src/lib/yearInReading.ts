@@ -40,8 +40,8 @@ export type YearSummary = {
   undated: number;
   /** Years that have a dated reading, newest first. */
   years: number[];
-  /** The reader's goals for the year, if they set any (each is optional). */
-  goal: ReadingGoal;
+  /** The reader's goals for the year, if they set any (each is optional). Null: they couldn't be loaded. */
+  goal: ReadingGoal | null;
 };
 
 /** Optional goals for a year (reading_goals): how many books, how many fics. Null: no goal. */
@@ -88,13 +88,14 @@ export async function loadYearInReading(userId: string, year: number): Promise<Y
     ...((ratings.data ?? []) as { story_id: string; rating: number | string }[]).filter((r) => Number(r.rating) >= 5).map((r) => r.story_id),
     ...((favourites.data ?? []) as { story_id: string }[]).map((r) => r.story_id),
   ]);
-  const goal = (goals.data as ReadingGoal | null) ?? NO_GOAL;
+  // Not "no goal": the form would show empty, and saving it would delete the goal the reader has.
+  const goal = goals.error ? null : ((goals.data as ReadingGoal | null) ?? NO_GOAL);
   return { ...summarise(all, year, loved), goal };
 }
 
 const sections = (s: YearStory) => s.published_sections ?? s.total_sections ?? 0;
 
-export function summarise(all: YearReading[], year: number, loved: Set<string>, goal: ReadingGoal = NO_GOAL): YearSummary {
+export function summarise(all: YearReading[], year: number, loved: Set<string>, goal: ReadingGoal | null = NO_GOAL): YearSummary {
   const prefix = `${year}-`;
   const finished = all
     .filter((r) => r.finished_on?.startsWith(prefix))
