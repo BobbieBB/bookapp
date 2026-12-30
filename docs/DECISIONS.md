@@ -951,3 +951,22 @@ The library stays private ("Library: private by default"): friends read it only 
 applies these choices and never shows hidden stories. The Profile tab has a Friends button that shows open requests
 ("Friends · 2 requests"). No push for requests yet. Privacy policy: a "Friends" row, and sections 2, 8 and 13.
 Migration `20261230000000_friends.sql`.
+
+## Read together (PO, 30 Dec 2026)
+
+"Invite a friend to read together." A **reading group** is up to 10 readers of one story (one edition) with their own
+chapter discussions. Started from the story page ("Read together with friends"); members invite **friends** (they
+get a notification and a push, and accept or decline) or share the group's **link** (livami.app/g/<token>; opening it
+and tapping Join is the yes, unless someone in the group blocked you or the group is full). Joining puts the story in
+your library (currently reading) if it isn't there.
+
+The group's discussions are the story's usual rooms with the group's own comments: same spoiler wall (a chapter's
+group comments open when you reach it), shown in the room as "🔒 Your reading group" with a link to the public
+discussion and back. Comments carry `group_id`; only members read or write them (row policies), replies stay in their
+thread's group, public room counts and "N new comments" hints leave other groups out, and mentions or replies in a
+group never reach outsiders. A new group comment notifies the other members who can open that chapter
+(`group_comment`, pushed and bundled like replies). We don't show who is on which chapter (PO chose discussions and
+notifications only). When the last member leaves (or deletes their account), the group and its comments are deleted.
+Limits: 10 readers counting open invites, 30 groups started per reader. Privacy policy: a "Reading groups" row, and
+section 8. Migrations `20261231100000_read_together_types.sql` (enum values) and `20261231100100_read_together.sql`.
+Built on Friends (#172).

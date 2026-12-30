@@ -48,7 +48,10 @@ export default function RoomScreen() {
   const t = useT();
   const { session, profile, profileState } = useAuth();
   const userId = session?.user.id;
-  const params = useLocalSearchParams<{ storyId: string; room: string }>();
+  const params = useLocalSearchParams<{ storyId: string; room: string; group?: string }>();
+  // A reading group's room (docs/DECISIONS.md, "Read together"): same chapter, the group's own comments.
+  const groupId = params.group || null;
+  const groupQuery = groupId ? `?group=${groupId}` : '';
   const target = parseRoom(params.room);
   const [tick, setTick] = useState(0);
   const refresh = () => setTick((n) => n + 1);
@@ -82,7 +85,7 @@ export default function RoomScreen() {
   const opened = room.error ? null : (room.data ?? room.previous);
   const [commentsTick, setCommentsTick] = useState(0);
   const reloadComments = () => setCommentsTick((n) => n + 1);
-  const comments = useLookup(opened ? `${opened.id}:${commentsTick}` : null, () => loadComments(opened!.id));
+  const comments = useLookup(opened ? `${opened.id}:${groupId}:${commentsTick}` : null, () => loadComments(opened!.id, groupId));
   const list = comments.data ?? comments.previous;
 
   // Until the profile is known, it is not known whether to ask: a "locked" refusal must not flash before the dialog.
@@ -115,7 +118,7 @@ export default function RoomScreen() {
   // Finishing a chapter opens its discussion (PO, 16 Nov): straight into the new room, in place of this one.
   // A closed room's own chapter just reloads it, open.
   const goToNext = (chapter: NonNullable<typeof next>) => () =>
-    target.kind === 'chapter' && chapter.chapter === target.n ? refresh() : router.replace(`/room/${params.storyId}/${chapter.chapter}`);
+    target.kind === 'chapter' && chapter.chapter === target.n ? refresh() : router.replace(`/room/${params.storyId}/${chapter.chapter}${groupQuery}`);
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: c.ground }}>
@@ -134,6 +137,13 @@ export default function RoomScreen() {
               <Text testID="room-title">{target.kind === 'epilogue' ? t('room.epilogue') : t(ROOM_NAME[label], { n: target.n })}</Text>
             </T>
             {target.kind === 'epilogue' ? <T v="muted">{t('room.subtitle')}</T> : null}
+            {groupId ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
+                <T v="muted" testID="group-room">{t('together.roomBadge')}</T>
+                <Button variant="link" title={t('together.toGroup')} onPress={() => router.push({ pathname: '/group/[id]', params: { id: groupId } })} />
+                <Button variant="link" title={t('together.toPublic')} onPress={() => router.replace(`/room/${params.storyId}/${params.room}`)} />
+              </View>
+            ) : null}
           </View>
           {/* An open room is only its discussion (PO, 16 Nov: no "next chapter" prompts in it). A room still
               closed to you offers "I finished chapter N" as the way in. */}
@@ -161,6 +171,7 @@ export default function RoomScreen() {
               ) : null}
             <Discussion
               discussionId={opened.id}
+              groupId={groupId}
               list={list}
               loadFailed={!!comments.error}
               reload={reloadComments}
@@ -211,6 +222,7 @@ function FinishPill({ label, onDone, onChanged }: { label: string; onDone: () =>
 
 function Discussion({
   discussionId,
+  groupId,
   list,
   loadFailed,
   reload,
@@ -218,6 +230,7 @@ function Discussion({
   onComposerFocus,
 }: {
   discussionId: string;
+  groupId: string | null;
   list: Comment[] | undefined;
   loadFailed: boolean;
   reload: () => void;
@@ -287,7 +300,7 @@ function Discussion({
     setPosting(true);
     setFailed(false);
     try {
-      await postComment(discussionId, draft, replyTo?.id);
+      await postComment(discussionId, draft, replyTo?.id, groupId);
       void track('comment_posted', { kind: replyTo ? 'reply' : 'comment' });
       setPosted((count) => count + 1);
       setDraft('');

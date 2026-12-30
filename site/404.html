@@ -54,6 +54,19 @@
 </main>
 <script>
   (() => {
+    // A reading group's link (livami.app/g/<token>): same page, pointing at the group.
+    const g = /^\/g\/([a-z0-9]{16})\/?$/i.exec(location.pathname);
+    if (!g) return;
+    document.title = 'Livami';
+    document.getElementById('missing').hidden = true;
+    document.getElementById('friend').hidden = false;
+    const token = g[1].toLowerCase();
+    document.getElementById('friend-web').href = 'https://livami.expo.app/join/' + token;
+    document.getElementById('friend-open').href = 'livami://join/' + token;
+  })();
+</script>
+<script>
+  (() => {
     const f = /^\/f\/([a-z0-9]{16})\/?$/i.exec(location.pathname);
     if (!f) return;
     document.title = 'Livami';
