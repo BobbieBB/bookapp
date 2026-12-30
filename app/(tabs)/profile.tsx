@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Feather from '@expo/vector-icons/Feather';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, Chip, ErrorText, T, Toggle } from '@/components/ui';
@@ -279,14 +279,12 @@ export default function Profile() {
   );
 }
 
-// Friends, with how many requests wait for an answer. Read again whenever the tab comes back into view.
+// Friends, with how many requests wait for an answer (read when the tab opens).
 function FriendsLink() {
   const t = useT();
   const router = useRouter();
-  const [version, setVersion] = useState(0);
-  useFocusEffect(useCallback(() => setVersion((v) => v + 1), []));
-  const { data, previous } = useLookup(`friend-requests-${version}`, openRequests);
-  const count = data ?? previous ?? 0;
+  const { data } = useLookup('friend-requests', openRequests);
+  const count = data ?? 0;
   return (
     <Card>
       <Button

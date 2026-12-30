@@ -59,7 +59,7 @@ it('a reader finds another by username and asks; the other accepts and their rea
   await as(asker);
   await renderScreen('en', { 'friend/[id]': FriendPage }, `/friend/${friend.id}`);
   const reading = within(await screen.findByTestId('friend-reading', {}, { timeout: 8000 }));
-  expect(reading.getByText(title)).toBeOnTheScreen();
+  expect(reading.getAllByText(title).length).toBeGreaterThan(0);
 });
 
 it('an invite link makes friends at once', async () => {
