@@ -22,6 +22,7 @@ import * as journal from './messages/journal';
 import * as readings from './messages/readings';
 import * as year from './messages/year';
 import * as adminStory from './messages/adminStory';
+import * as addCover from './messages/addCover';
 import type { Message } from './types';
 
-export const bg: Record<MessageKey, Message> = { ...common.bg, ...auth.bg, ...home.bg, ...library.bg, ...add.bg, ...profile.bg, ...story.bg, ...room.bg, ...discover.bg, ...safety.bg, ...finishing.bg, ...notifications.bg, ...covers.bg, ...account.bg, ...admin.bg, ...moderation.bg, ...legal.bg, ...goodreads.bg, ...journal.bg, ...readings.bg, ...year.bg, ...biblioman.bg, ...adminStory.bg };
+export const bg: Record<MessageKey, Message> = { ...common.bg, ...auth.bg, ...home.bg, ...library.bg, ...add.bg, ...profile.bg, ...story.bg, ...room.bg, ...discover.bg, ...safety.bg, ...finishing.bg, ...notifications.bg, ...covers.bg, ...account.bg, ...admin.bg, ...moderation.bg, ...legal.bg, ...goodreads.bg, ...journal.bg, ...readings.bg, ...year.bg, ...biblioman.bg, ...adminStory.bg, ...addCover.bg };

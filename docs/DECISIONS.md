@@ -932,3 +932,19 @@ Changes the same day (PO): one **Share** button instead of two (the image where 
 
 
 Fix (27 Dec 2026, PO's test on Facebook): sharing the year on the web shares the **image alone**. With the text and its link alongside, Facebook made a link preview ("LIVAMI.APP Livami") instead of posting the picture, and Stories weren't offered. The image says livami.app itself. livami.app and its shared-story page now have a link preview (Open Graph: title, description, `site/og.png` 1200×630), so a pasted link shows the Livami card instead of a bare title.
+
+## Book from a cover photo (PO, 30 Dec 2026)
+
+Add > Book > "📷 Find by cover photo": the reader picks a photo or screenshot (photo library, so it works over the air
+with the permission the app already has; no camera button yet). The app makes it ~1000 px JPEG and sends it to the
+`read-cover` Edge Function, which asks **Claude** (Anthropic API, `claude-haiku-5-5`, secret `ANTHROPIC_API_KEY`)
+for the title, author and any visible ISBN. Chosen over Google Cloud Vision: Vision only returns text, Claude also
+tells title from author and reads Cyrillic and decorative cover fonts.
+
+What was read fills the usual search (ISBN if read, else title + author), so the reader picks a real edition with its
+cover and chapters; "Add it by hand" opens with title and author filled in. When the book has no cover, "Use my photo
+as my cover (only you see it)" is on by default and the photo becomes the reader's custom cover.
+
+Costs: 20 reads per reader per day, 300 for the app (`cover_read_take`, table `cover_reads`: who and when, rows
+cleared after two days; never the image). The image is not stored or logged. Privacy policy: Anthropic as a processor
+(section 4), a "Cover photos" paragraph (section 5) and section 7. Migration `20261231000000_cover_reads.sql`.

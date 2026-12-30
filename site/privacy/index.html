@@ -194,6 +194,12 @@ EU representative: not needed while the operator is established in the EU.</p>
 <td>EU (Ireland)</td>
 </tr>
 <tr>
+<td><strong>Anthropic (Claude)</strong></td>
+<td>Processor</td>
+<td>Only if you use &ldquo;Find by cover photo&rdquo;: the picture you choose, made small on your phone (about 1000 px), sent by our server, which asks Claude to read the title and author. Not your name, account or e-mail address. We do not store the picture unless you choose to keep it as your own cover (see &ldquo;Custom covers&rdquo;), and we do not log it. Anthropic does not use it to train its models.</td>
+<td>USA</td>
+</tr>
+<tr>
 <td><strong>Apple App Store / Google Play</strong></td>
 <td>Independent controllers</td>
 <td>Their own data about your download and purchases, under their own policies. We do not get your Apple/Google identity.</td>
@@ -212,6 +218,7 @@ EU representative: not needed while the operator is established in the EU.</p>
 <p>When you search for a book, the app sends your <strong>search text</strong> (title, author or ISBN) directly from your phone to <strong>Open Library</strong> (openlibrary.org, run by the Internet Archive, a US non-profit). Your phone's IP address is visible to them in the usual way. The request identifies the app as <code>Livami/&lt;version&gt;</code> with a link to the project page, <strong>not</strong> with your name, account or e-mail address. Searches start after you type 3 characters and pause. Book cover images shown from Open Library are loaded from <code>covers.openlibrary.org</code> in the same way. Open Library is a separate controller under its own policy: https://openlibrary.org/.</p>
 <p><strong>Google Books.</strong> The same search text is also sent to <strong>Google Books</strong> (Google, USA), but not from your phone: the app sends it to our server (Supabase), which asks Google with our own key. Google sees our server, not your phone, your account or your IP address. Cover images found on Google Books are loaded by your phone from <code>books.google.com</code>, so Google sees your phone's IP address when it shows them. Google is a separate controller under its own policy: https://policies.google.com/privacy</p>
 <p><strong>Biblioman.</strong> When your search is in Cyrillic or is an ISBN, the same search text is also sent to <strong>Biblioman</strong> (biblioman.chitanka.info, Bulgaria), again only from our server, never from your phone; Biblioman sees our server, not you. Its covers are copied to our server once, so your phone never loads them from Biblioman. Biblioman is a separate controller of its own catalogue.</p>
+<p><strong>Cover photos.</strong> If you tap &ldquo;Find by cover photo&rdquo;, the picture you choose is made small on your phone and sent to our server, which asks <strong>Claude</strong> (Anthropic, USA) to read the book’s title and author; the app then searches for them as above. Anthropic sees our server, not your phone or your account. At most 20 a day per reader. We record only that you read a cover and when (for the daily limit, deleted after two days), never the picture, unless you choose to keep it as your own cover.</p>
 <p>The app makes no network calls to AO3. When you paste an AO3 link, it is only tidied up and looked up in our own database; the details are read from text you paste yourself. If you tap an AO3 link, it opens AO3 in your browser, and AO3 then handles your data under its own policy.</p>
 <h2>6. How long we keep data</h2>
 <table>
@@ -281,7 +288,7 @@ EU representative: not needed while the operator is established in the EU.</p>
 </tbody>
 </table>
 <h2>7. Transfers outside the EU/EEA</h2>
-<p>Some recipients are in, or may access data from, the United States or elsewhere: Expo, Apple, Google, Open Library (Internet Archive), and, for support functions, possibly Supabase and Resend (both host our data in Ireland). Where a recipient is outside the EEA, we rely on the EU-US Data Privacy Framework (if the recipient is certified) or the EU Standard Contractual Clauses. You can ask us for a copy of the safeguards.</p>
+<p>Some recipients are in, or may access data from, the United States or elsewhere: Expo, Apple, Google, Open Library (Internet Archive), Anthropic, and, for support functions, possibly Supabase and Resend (both host our data in Ireland). Where a recipient is outside the EEA, we rely on the EU-US Data Privacy Framework (if the recipient is certified) or the EU Standard Contractual Clauses. You can ask us for a copy of the safeguards.</p>
 <h2>8. Deleting your account, and what happens to your content</h2>
 <p>Go to <strong>Profile &gt; "Delete my account"</strong> (Bulgarian: "Изтрий акаунта ми"). Before you confirm, the screen tells you what stays and what goes. <strong>Deletion cannot be undone.</strong></p>
 <p><strong>Always deleted:</strong> your profile, library and progress, ratings, reactions, follows, blocks, notifications, reports you filed, custom covers (including the files), your reading journal, analytics events and your analytics consent record, and push tokens. All your sessions are ended.</p>
@@ -486,6 +493,12 @@ EU representative: not needed while the operator is established in the EU.</p>
 <td>ЕС (Ирландия)</td>
 </tr>
 <tr>
+<td><strong>Anthropic (Claude)</strong></td>
+<td>Обработващ</td>
+<td>Само ако ползваш „Намери по снимка на корицата“: избраната от теб снимка, смалена на телефона ти (около 1000 px), изпратена от нашия сървър, който пита Claude да разчете заглавието и автора. Не и името, акаунта или имейлът ти. Не пазим снимката, освен ако избереш да я сложиш за своя корица (виж „Собствени корици“), и не я записваме в логове. Anthropic не я ползва за обучение на моделите си.</td>
+<td>САЩ</td>
+</tr>
+<tr>
 <td><strong>Apple App Store / Google Play</strong></td>
 <td>Самостоятелни администратори</td>
 <td>Собствените им данни за изтеглянето, по техните политики. Не получаваме Apple/Google самоличността ти.</td>
@@ -504,6 +517,7 @@ EU representative: not needed while the operator is established in the EU.</p>
 <p>Когато търсиш книга, приложението праща <strong>текста на търсенето</strong> (заглавие, автор или ISBN) директно от телефона ти към <strong>Open Library</strong> (openlibrary.org, на Internet Archive, американска организация с нестопанска цел). Те виждат IP адреса на телефона ти по обичайния начин. Заявката представя приложението като <code>Livami/&lt;версия&gt;</code> с линк към страницата на проекта, <strong>не</strong> с името, акаунта или имейла ти. Търсенето започва, след като напишеш 3 знака и спреш. Кориците от Open Library се зареждат от <code>covers.openlibrary.org</code> по същия начин. Open Library е отделен администратор със собствена политика: https://openlibrary.org/</p>
 <p><strong>Google Books.</strong> Същият текст на търсенето отива и до <strong>Google Books</strong> (Google, САЩ), но не от телефона ти: приложението го праща на нашия сървър (Supabase), който пита Google с наш ключ. Google вижда нашия сървър, а не телефона, акаунта или IP адреса ти. Кориците от Google Books телефонът ти зарежда от <code>books.google.com</code>, така че Google вижда IP адреса на телефона ти, когато ги показва. Google е отделен администратор със собствена политика: https://policies.google.com/privacy</p>
 <p><strong>Библиоман.</strong> Когато търсиш на кирилица или по ISBN, същият текст на търсенето отива и до <strong>Библиоман</strong> (biblioman.chitanka.info, България), отново само от нашия сървър, никога от телефона ти; Библиоман вижда нашия сървър, а не теб. Кориците му копираме веднъж на нашия сървър, така че телефонът ти никога не ги зарежда от Библиоман. Библиоман е отделен администратор на собствения си каталог.</p>
+<p><strong>Снимки на корици.</strong> Ако натиснеш „Намери по снимка на корицата&ldquo;, избраната снимка се смалява на телефона ти и отива до нашия сървър, който пита <strong>Claude</strong> (Anthropic, САЩ) да разчете заглавието и автора на книгата; после приложението ги търси както е описано горе. Anthropic вижда нашия сървър, а не телефона или акаунта ти. Най-много 20 на ден на читател. Записваме само, че си разчел(а) корица и кога (заради дневния лимит, изтрива се след два дни), никога самата снимка, освен ако избереш да я сложиш за своя корица.</p>
 <p>Приложението не прави заявки към AO3. Когато поставиш линк от AO3, той само се подрежда и търси в нашата база; данните се четат от текста, който поставяш ти. Ако цъкнеш линк към AO3, той се отваря в браузъра ти и оттам AO3 обработва данните ти по своята политика.</p>
 <h2>6. Колко дълго пазим данните</h2>
 <table>
@@ -573,7 +587,7 @@ EU representative: not needed while the operator is established in the EU.</p>
 </tbody>
 </table>
 <h2>7. Прехвърляне извън ЕС/ЕИП</h2>
-<p>Някои получатели са в САЩ или другаде, или имат достъп оттам: Expo, Apple, Google, Open Library (Internet Archive), а за поддръжка евентуално и Supabase и Resend (и двете пазят данните ни в Ирландия). Когато получателят е извън ЕИП, разчитаме на Рамката за защита на данните ЕС–САЩ (ако е сертифициран) или на Стандартните договорни клаузи на ЕС. Можеш да поискаш копие на гаранциите.</p>
+<p>Някои получатели са в САЩ или другаде, или имат достъп оттам: Expo, Apple, Google, Open Library (Internet Archive), Anthropic, а за поддръжка евентуално и Supabase и Resend (и двете пазят данните ни в Ирландия). Когато получателят е извън ЕИП, разчитаме на Рамката за защита на данните ЕС–САЩ (ако е сертифициран) или на Стандартните договорни клаузи на ЕС. Можеш да поискаш копие на гаранциите.</p>
 <h2>8. Изтриване на акаунта и какво става със съдържанието ти</h2>
 <p>Отиди в <strong>Профил → „Изтрий акаунта ми“</strong>. Преди да потвърдиш, екранът казва какво остава и какво изчезва. <strong>Изтриването не може да се отмени.</strong></p>
 <p><strong>Винаги се изтриват:</strong> профилът, библиотеката и напредъкът, оценките, реакциите, следванията, блокиранията, известията, докладите, които си подал(а), собствените корици (заедно с файловете), читателският дневник, статистиката и записът за съгласието ти за нея, push токените. Излизаш от всички устройства.</p>
