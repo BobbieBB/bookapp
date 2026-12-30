@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Feather from '@expo/vector-icons/Feather';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, Chip, ErrorText, T, Toggle } from '@/components/ui';
@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal';
 import { useLegalUrl } from '@/lib/legalLinks';
 import { FICS_IN_DISCOVER } from '@/lib/discoverKind';
+import { openRequests } from '@/lib/friends';
 import { addFavouriteFandom, favouriteFandoms, removeFavouriteFandom, suggestedFandoms } from '@/lib/discover';
 import { disablePush, enablePush, pushIsOn, type PushStatus } from '@/lib/pushDevice';
 import { useLookup } from '@/lib/useLookup';
@@ -258,6 +259,8 @@ export default function Profile() {
           </View>
         </Card>
 
+        <FriendsLink />
+
         <Card>
           <Button variant="link" title={t('year.link')} onPress={() => router.push('/year')} />
           <Button variant="link" title={t('goodreads.link')} onPress={() => router.push('/import-goodreads')} />
@@ -273,6 +276,25 @@ export default function Profile() {
         <Button variant="link" title={t('account.deleteLink')} onPress={() => router.push('/delete-account')} />
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+// Friends, with how many requests wait for an answer. Read again whenever the tab comes back into view.
+function FriendsLink() {
+  const t = useT();
+  const router = useRouter();
+  const [version, setVersion] = useState(0);
+  useFocusEffect(useCallback(() => setVersion((v) => v + 1), []));
+  const { data, previous } = useLookup(`friend-requests-${version}`, openRequests);
+  const count = data ?? previous ?? 0;
+  return (
+    <Card>
+      <Button
+        title={count > 0 ? t('friends.linkWithRequests', { count }) : t('friends.link')}
+        variant={count > 0 ? 'primary' : 'secondary'}
+        onPress={() => router.push('/friends')}
+      />
+    </Card>
   );
 }
 
