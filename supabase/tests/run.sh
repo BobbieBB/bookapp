@@ -34,6 +34,7 @@ psql -v ON_ERROR_STOP=1 -d $DB -f tests/journal.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/biblioman.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/public_covers.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/readings.test.sql
+psql -v ON_ERROR_STOP=1 -d $DB -f tests/cover_reads.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/friends.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/suspend.test.sql
 psql -v ON_ERROR_STOP=1 -d $DB -f tests/profile_privacy.test.sql
