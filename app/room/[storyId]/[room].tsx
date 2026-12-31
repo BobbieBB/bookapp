@@ -139,7 +139,7 @@ export default function RoomScreen() {
             {target.kind === 'epilogue' ? <T v="muted">{t('room.subtitle')}</T> : null}
             {groupId ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
-                <T v="muted" testID="group-room">{t('together.roomBadge')}</T>
+                <View testID="group-room"><T v="muted">{t('together.roomBadge')}</T></View>
                 <Button variant="link" title={t('together.toGroup')} onPress={() => router.push({ pathname: '/group/[id]', params: { id: groupId } })} />
                 <Button variant="link" title={t('together.toPublic')} onPress={() => router.replace(`/room/${params.storyId}/${params.room}`)} />
               </View>
