@@ -986,3 +986,9 @@ notifications only). When the last member leaves (or deletes their account), the
 Limits: 10 readers counting open invites, 30 groups started per reader. Privacy policy: a "Reading groups" row, and
 section 8. Migrations `20261231100000_read_together_types.sql` (enum values) and `20261231100100_read_together.sql`.
 Built on Friends (#172).
+
+## "TBR" instead of "Want to Read" (PO, 31 Dec 2026)
+
+The want_to_read shelf is called **TBR** in both languages: the word booktok and fic readers use. Where a reader picks a
+status for a new book it says "TBR (to be read)" / "TBR (за четене)", so newcomers learn it once. Goodreads texts keep
+Goodreads' own shelf name ("Want to Read"), since that's what readers see there.
