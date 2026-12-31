@@ -933,6 +933,25 @@ Changes the same day (PO): one **Share** button instead of two (the image where 
 
 Fix (27 Dec 2026, PO's test on Facebook): sharing the year on the web shares the **image alone**. With the text and its link alongside, Facebook made a link preview ("LIVAMI.APP Livami") instead of posting the picture, and Stories weren't offered. The image says livami.app itself. livami.app and its shared-story page now have a link preview (Open Graph: title, description, `site/og.png` 1200×630), so a pasted link shows the Livami card instead of a bare title.
 
+## Friends (PO, 29 Dec 2026)
+
+"Friends like in Goodreads." Mutual: one reader asks, the other accepts (Accept / Decline); either can unfriend, and
+the asker can take back an open request. Found by **username or name** (Profile > Friends, at least 2 letters, at
+most 20 results) or through an **invite link** (livami.app/f/<16 letters/digits>, "Share my link"): opening it and
+tapping Accept makes you friends at once, since sending the link was the inviter's yes. "New link" makes the old one
+stop working. At most 50 open requests per reader. Blocking ends a friendship and hides you from each other's search.
+
+What a friend sees is each reader's choice (Profile > Friends > "What friends see"), and nothing at all to anyone who
+isn't a friend:
+- **Books** (on by default): reading now and how far, finished (with the last date read) and book ratings.
+- **Fanfiction** (off by default, for dark romance readers' privacy): the same; fic ratings stay private, as always.
+- **Goals** (on by default): this year's reading goals and how many were finished (fic numbers only if fics are shared).
+
+The library stays private ("Library: private by default"): friends read it only through `friend_profile()`, which
+applies these choices and never shows hidden stories. The Profile tab has a Friends button that shows open requests
+("Friends · 2 requests"). No push for requests yet. Privacy policy: a "Friends" row, and sections 2, 8 and 13.
+Migration `20261230000000_friends.sql`.
+
 ## Book from a cover photo (PO, 30 Dec 2026)
 
 Add > Book > "📷 Find by cover photo": the reader picks a photo or screenshot (photo library, so it works over the air
