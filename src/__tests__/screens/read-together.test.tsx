@@ -47,6 +47,6 @@ it('a friend is invited, accepts, and sees the group’s rooms', async () => {
   expect(await screen.findByText(`${host.username} invites you to read together`, {}, { timeout: 8000 })).toBeOnTheScreen();
   await fireEvent.press(screen.getByText('Accept'));
   const rooms = within(await screen.findByTestId('group-rooms', {}, { timeout: 8000 }));
-  expect(rooms.getByText('Chapters open here as you reach them.')).toBeOnTheScreen();
+  expect(await rooms.findByText('Chapters open here as you reach them.', {}, { timeout: 8000 })).toBeOnTheScreen();
   await waitFor(async () => expect((await myGroups(book.id))[0]?.relation).toBe('member'), { timeout: 8000 });
 });
