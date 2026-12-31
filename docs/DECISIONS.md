@@ -967,3 +967,22 @@ as my cover (only you see it)" is on by default and the photo becomes the reader
 Costs: 20 reads per reader per day, 300 for the app (`cover_read_take`, table `cover_reads`: who and when, rows
 cleared after two days; never the image). The image is not stored or logged. Privacy policy: Anthropic as a processor
 (section 4), a "Cover photos" paragraph (section 5) and section 7. Migration `20261231000000_cover_reads.sql`.
+
+## Read together (PO, 30 Dec 2026)
+
+"Invite a friend to read together." A **reading group** is up to 10 readers of one story (one edition) with their own
+chapter discussions. Started from the story page ("Read together with friends"); members invite **friends** (they
+get a notification and a push, and accept or decline) or share the group's **link** (livami.app/g/<token>; opening it
+and tapping Join is the yes, unless someone in the group blocked you or the group is full). Joining puts the story in
+your library (currently reading) if it isn't there.
+
+The group's discussions are the story's usual rooms with the group's own comments: same spoiler wall (a chapter's
+group comments open when you reach it), shown in the room as "🔒 Your reading group" with a link to the public
+discussion and back. Comments carry `group_id`; only members read or write them (row policies), replies stay in their
+thread's group, public room counts and "N new comments" hints leave other groups out, and mentions or replies in a
+group never reach outsiders. A new group comment notifies the other members who can open that chapter
+(`group_comment`, pushed and bundled like replies). We don't show who is on which chapter (PO chose discussions and
+notifications only). When the last member leaves (or deletes their account), the group and its comments are deleted.
+Limits: 10 readers counting open invites, 30 groups started per reader. Privacy policy: a "Reading groups" row, and
+section 8. Migrations `20261231100000_read_together_types.sql` (enum values) and `20261231100100_read_together.sql`.
+Built on Friends (#172).

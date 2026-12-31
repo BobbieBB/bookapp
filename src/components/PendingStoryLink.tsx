@@ -6,6 +6,7 @@ import { router, useRootNavigationState } from 'expo-router';
 import { useEffect } from 'react';
 
 import { invitePathFromUrl } from '@/lib/friends';
+import { joinPathFromUrl } from '@/lib/readTogether';
 import { storyPathFromUrl } from '@/lib/share';
 
 // Module state, not a ref: the root swaps to a loading screen while the profile loads after sign-in, which unmounts
@@ -27,7 +28,7 @@ export function PendingStoryLink({ onboarded }: { onboarded: boolean }) {
     if (!url || url === seen) return;
     seen = url;
     // Already in: the router opens the story itself.
-    const path = storyPathFromUrl(url) ?? invitePathFromUrl(url); // a friend's invite link too
+    const path = storyPathFromUrl(url) ?? invitePathFromUrl(url) ?? joinPathFromUrl(url); // friend and group links too
     if (path && !onboarded) pending = path;
   }, [url, onboarded]);
 

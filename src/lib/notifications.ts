@@ -8,9 +8,9 @@ import { supabase } from './supabase';
 export type ModerationNoticeType = 'content_hidden' | 'report_resolved';
 export type AccountNoticeType = 'account_suspended' | 'account_restored';
 export type SystemNoticeType = ModerationNoticeType | AccountNoticeType;
-type SocialType = 'reply' | 'reaction' | 'mention';
+type SocialType = 'reply' | 'reaction' | 'mention' | 'group_comment';
 /** "[Fic] is complete. The Epilogue is open.": about a fic in your library, names no one, opens the fic. */
-export type StoryNoticeType = 'story_completed';
+export type StoryNoticeType = 'story_completed' | 'group_invite';
 
 export type Notification = {
   id: string;
@@ -32,11 +32,13 @@ export type Notification = {
   outcome: 'actioned' | 'dismissed' | null;
   /** account_suspended only: the admin's reason, as the reader sees it. */
   suspension_reason: string | null;
+  /** group_invite: the group; a comment in a reading group: its group, to open the group's room ("Read together"). */
+  group_id?: string | null;
 };
 
 export const MODERATION_NOTICES: readonly ModerationNoticeType[] = ['content_hidden', 'report_resolved'];
 export const SYSTEM_NOTICES: readonly SystemNoticeType[] = [...MODERATION_NOTICES, 'account_suspended', 'account_restored'];
-const SOCIAL: readonly string[] = ['reply', 'reaction', 'mention'];
+const SOCIAL: readonly string[] = ['reply', 'reaction', 'mention', 'group_comment'];
 
 /** A moderation or account notice: names no one, leads nowhere, is always shown. */
 export const isSystemNotice = (n: Pick<Notification, 'type'>): boolean => (SYSTEM_NOTICES as readonly string[]).includes(n.type);
@@ -55,14 +57,14 @@ export async function myNotifications(limit = 50, types?: Notification['type'][]
   );
 }
 
-export const isStoryNotice = (n: Pick<Notification, 'type'>): boolean => n.type === 'story_completed';
+export const isStoryNotice = (n: Pick<Notification, 'type'>): boolean => n.type === 'story_completed' || n.type === 'group_invite';
 
 /**
  * Home's "REPLIES TO YOU": replies and mentions, and "[Fic] is complete" (docs/DECISIONS.md, Finishing a WIP
  * fic). Reactions live on the notifications screen.
  */
 export async function repliesToYou(limit = 3): Promise<Notification[]> {
-  return myNotifications(limit, ['reply', 'mention', 'story_completed']);
+  return myNotifications(limit, ['reply', 'mention', 'story_completed', 'group_invite']);
 }
 
 /** Home's notices: moderation decisions about you or your reports, while still unread. */
@@ -83,8 +85,9 @@ export async function continueReadingHints(): Promise<Map<string, ReadingHint>> 
 }
 
 /** Where a notification leads: its room (the room screen re-checks the spoiler wall), or nowhere when it has none. */
-export const roomPath = (n: Pick<Notification, 'story_id' | 'room_kind' | 'section_number'>): string | null => {
+export const roomPath = (n: Pick<Notification, 'story_id' | 'room_kind' | 'section_number' | 'group_id'>): string | null => {
   if (!n.story_id || !n.room_kind) return null;
-  if (n.room_kind === 'epilogue') return `/room/${n.story_id}/epilogue`;
-  return n.section_number === null ? null : `/room/${n.story_id}/${n.section_number}`;
+  const group = n.group_id ? `?group=${n.group_id}` : '';
+  if (n.room_kind === 'epilogue') return `/room/${n.story_id}/epilogue${group}`;
+  return n.section_number === null ? null : `/room/${n.story_id}/${n.section_number}${group}`;
 };
