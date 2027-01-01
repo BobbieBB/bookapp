@@ -11,9 +11,10 @@ import { addToLibrary, createManualBook } from '../../lib/stories';
 import { supabase } from '../../lib/supabase';
 
 // Your own cover is in the book's menu, the "⋯" at the top right (PO, 1 Jan 2027).
-async function coverItem(name: string) {
-  await fireEvent.press(await screen.findByRole('button', { name: 'Book options' }, { timeout: 8000 }));
-  return screen.getByRole('button', { name });
+async function coverItem(name: string, menu = 'Book options') {
+  await fireEvent.press(await screen.findByRole('button', { name: menu }, { timeout: 8000 }));
+  // The label follows your cover, which loads a moment after the page.
+  return screen.findByRole('button', { name }, { timeout: 8000 });
 }
 
 // Private custom covers on the story page (docs/DECISIONS.md, "Custom covers"). The photo library is
@@ -122,7 +123,7 @@ it('only for stories in your library', async () => {
 
 it('in Bulgarian', async () => {
   await renderScreen('bg', { 'story/[id]': StoryScreen }, `/story/${mineId}`);
-  expect(await screen.findByRole('button', { name: 'Моя собствена корица' }, { timeout: 8000 })).toBeOnTheScreen();
+  expect(await coverItem('Моя собствена корица', 'Опции за книгата')).toBeOnTheScreen();
 });
 
 describe('in your Home and Library rows', () => {
