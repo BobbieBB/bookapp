@@ -37,6 +37,8 @@ import { RATING_LABEL, WARNING_LABEL } from '@/lib/ao3Labels';
 import { coverColor, softShadow, space, useTheme } from '@/theme';
 import { useT } from '@/i18n';
 import { useKeyboardSpace } from '@/lib/keyboard';
+import { uploadCover } from '@/lib/covers';
+import { pickCoverPhoto, readCover, ReadCoverFailure, searchTextOf, type CoverPhoto } from '@/lib/readCover';
 
 type Translate = ReturnType<typeof useT>;
 
@@ -219,6 +221,12 @@ function openInPlaceOfAdd(path: `/story/${string}`) {
   }
 }
 
+/** The cover photo as the reader's own cover (private to them). Best effort: the book is added either way. */
+async function keepPhoto(storyId: string, photo: CoverPhoto | null) {
+  if (!photo?.coverBytes) return;
+  await uploadCover(storyId, photo.coverBytes, 'image/jpeg').catch(() => undefined);
+}
+
 function friendly(e: unknown, t: Translate) {
   // The author asked us to hide all their works (removal request, "all my works"): no new fics under that name.
   if ((e as { code?: string })?.code === 'AU001') return t('add.authorHidden');
@@ -238,6 +246,41 @@ function AddBook({ initialQuery }: { initialQuery?: string }) {
   const [query, setQuery] = useState(initialQuery?.trim() ?? '');
   const [picked, setPicked] = useState<BookResult | null>(null);
   const [manual, setManual] = useState(false);
+  // A cover photo the reader chose (docs/DECISIONS.md, "Book from a cover photo"): what was read from it fills the
+  // search, and the photo can become their own cover for the book.
+  const [photo, setPhoto] = useState<CoverPhoto | null>(null);
+  const [fromCover, setFromCover] = useState<{ title: string; author: string } | null>(null);
+  const [reading, setReading] = useState(false);
+  const [readError, setReadError] = useState('');
+
+  async function searchByCover() {
+    setReadError('');
+    let picked: CoverPhoto | null | 'denied' = null;
+    try {
+      picked = await pickCoverPhoto();
+    } catch {
+      setReadError(t('addCover.failed'));
+      return;
+    }
+    if (picked === 'denied') return setReadError(t('covers.denied'));
+    if (!picked) return;
+    setReading(true);
+    try {
+      const read = await readCover(picked);
+      if (!read) {
+        setReadError(t('addCover.notACover'));
+        return;
+      }
+      setPhoto(picked);
+      setFromCover({ title: read.title, author: read.author });
+      setQuery(searchTextOf(read));
+    } catch (e) {
+      const reason = e instanceof ReadCoverFailure ? e.reason : 'failed';
+      setReadError(t(reason === 'reader_limit' ? 'addCover.readerLimit' : reason === 'app_limit' ? 'addCover.appLimit' : 'addCover.failed'));
+    } finally {
+      setReading(false);
+    }
+  }
 
   // Each keystroke cancels the previous search; a pasted ISBN searches right away.
   const q = query.trim();
@@ -255,8 +298,16 @@ function AddBook({ initialQuery }: { initialQuery?: string }) {
   const settled = !biblioman.loading && (search.data !== undefined || search.error !== undefined);
   const error = search.error && !biblioman.data?.length ? friendly(search.error, t) : '';
 
-  if (picked) return <ConfirmBook book={picked} onCancel={() => setPicked(null)} />;
-  if (manual) return <ManualBook initialTitle={query} onCancel={() => setManual(false)} />;
+  if (picked) return <ConfirmBook book={picked} photo={photo} onCancel={() => setPicked(null)} />;
+  if (manual)
+    return (
+      <ManualBook
+        initialTitle={fromCover?.title ?? query}
+        initialAuthor={fromCover?.author}
+        photo={photo}
+        onCancel={() => setManual(false)}
+      />
+    );
 
   return (
     <View style={{ gap: space.m }}>
@@ -265,10 +316,20 @@ function AddBook({ initialQuery }: { initialQuery?: string }) {
         placeholder={t('add.searchPlaceholder')}
         value={query}
         onChangeText={setQuery}
-        onClear={() => setQuery('')}
+        onClear={() => {
+          setQuery('');
+          setPhoto(null);
+          setFromCover(null);
+        }}
         autoCorrect={false}
         returnKeyType="search"
       />
+      <View style={{ alignItems: 'flex-start' }}>
+        <Button variant="secondary" title={t('addCover.button')} onPress={() => void searchByCover()} loading={reading} />
+      </View>
+      {reading ? <T v="muted">{t('addCover.reading')}</T> : null}
+      <ErrorText>{readError}</ErrorText>
+      {fromCover && !reading ? <T v="muted">{t('addCover.found', { title: fromCover.title })}</T> : null}
       <T v="muted" style={{ fontSize: 12 }}>{t('add.openLibraryCredit')}</T>
       {(search.loading || biblioman.loading) && <ActivityIndicator />}
       <ErrorText>{error}</ErrorText>
@@ -346,7 +407,7 @@ const COVER_WAIT_MS = 3000;
  * Last step before adding a book: the edition language (rooms are per language), the reading
  * status, and for an edition new to Livami its chapter count (Open Library doesn't know it).
  */
-function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => void }) {
+function ConfirmBook({ book, photo, onCancel }: { book: BookResult; photo: CoverPhoto | null; onCancel: () => void }) {
   const t = useT();
   // A Biblioman edition is Bulgarian: there is nothing to choose.
   const bulgarianOnly = book.source === 'biblioman';
@@ -366,6 +427,9 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
   const found = useLookup(`${book.source}:${book.key}#${language}`, () => findStory({ book, language }));
   // undefined = still checking; null = new to Livami (or the check failed: we'll create it)
   const existing: Story | null | undefined = found.loading ? undefined : (found.data ?? null);
+  // The cover photo as the reader's own cover, offered only when the book has no cover of its own.
+  const offerPhoto = !!photo?.coverBytes && !coverUrl && existing !== undefined && !existing?.cover_url;
+  const [usePhoto, setUsePhoto] = useState(true);
   const error = saveError || (found.error ? friendly(found.error, t) : '');
 
   async function save() {
@@ -385,6 +449,7 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
         const kept = keepBibliomanCover(story.id).catch(() => undefined);
         if (coverUrl) await Promise.race([kept, new Promise((resolve) => setTimeout(resolve, COVER_WAIT_MS))]);
       }
+      if (offerPhoto && usePhoto) await keepPhoto(story.id, photo);
       await finish(story, status, 'book', book.source, language, [], listened);
     } catch (e) {
       setError(friendly(e, t));
@@ -427,6 +492,7 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
         )
       )}
       <StatusPicker value={status} onChange={setStatus} kind="book" listened={listened} onListened={setListenedChoice} />
+      {offerPhoto ? <Toggle label={t('addCover.useAsCover')} value={usePhoto} onChange={setUsePhoto} /> : null}
       <ErrorText>{error}</ErrorText>
       <Button title={t('add.addToLibrary')} onPress={save} loading={busy} disabled={existing === undefined} />
       <Button variant="link" title={t('add.backToResults')} onPress={onCancel} />
@@ -434,10 +500,21 @@ function ConfirmBook({ book, onCancel }: { book: BookResult; onCancel: () => voi
   );
 }
 
-function ManualBook({ initialTitle, onCancel }: { initialTitle: string; onCancel: () => void }) {
+function ManualBook({
+  initialTitle,
+  initialAuthor,
+  photo,
+  onCancel,
+}: {
+  initialTitle: string;
+  initialAuthor?: string;
+  photo: CoverPhoto | null;
+  onCancel: () => void;
+}) {
   const t = useT();
   const [title, setTitle] = useState(isbnOf(initialTitle) ? '' : initialTitle.trim());
-  const [author, setAuthor] = useState('');
+  const [author, setAuthor] = useState(initialAuthor?.trim() ?? '');
+  const [usePhoto, setUsePhoto] = useState(true);
   const [chapters, setChapters] = useState('');
   const [split, setSplit] = useState<SplitKind>('chapter');
   const [language, setLanguage] = useState<BookLanguage>(guessLanguage(initialTitle));
@@ -466,6 +543,7 @@ function ManualBook({ initialTitle, onCancel }: { initialTitle: string; onCancel
         language,
         split: split === 'chapter' ? undefined : split,
       });
+      if (photo?.coverBytes && usePhoto) await keepPhoto(story.id, photo);
       await finish(story, status, 'book', 'manual', language, [], listened);
     } catch (e) {
       setError(friendly(e, t));
@@ -490,6 +568,7 @@ function ManualBook({ initialTitle, onCancel }: { initialTitle: string; onCancel
       />
       <LanguagePicker value={language} onChange={setLanguage} />
       <StatusPicker value={status} onChange={setStatus} kind="book" listened={listened} onListened={setListenedChoice} />
+      {photo?.coverBytes ? <Toggle label={t('addCover.useAsCover')} value={usePhoto} onChange={setUsePhoto} /> : null}
       <ErrorText>{error}</ErrorText>
       <Button title={t('add.addToLibrary')} onPress={save} loading={busy} />
       <Button variant="link" title={t('add.backToSearch')} onPress={onCancel} />

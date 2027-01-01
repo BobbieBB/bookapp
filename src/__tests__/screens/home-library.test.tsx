@@ -119,7 +119,7 @@ describe('Library', () => {
     await renderScreen('en', Library);
     expect(await screen.findAllByText('Chaptered', {}, { timeout: 8000 })).not.toHaveLength(0);
     expect(screen.getByText('My Library')).toBeOnTheScreen();
-    for (const chip of ['Books', 'Fanfiction', 'All', 'Currently Reading', 'Want to Read', 'Finished', 'DNF']) {
+    for (const chip of ['Books', 'Fanfiction', 'All', 'Currently Reading', 'TBR', 'Finished', 'DNF']) {
       expect(screen.getByRole('button', { name: chip })).toBeOnTheScreen();
     }
     expect(screen.queryByRole('button', { name: 'On Hold' })).toBeNull();
@@ -133,7 +133,7 @@ describe('Library', () => {
     await renderScreen('bg', Library);
     expect(await screen.findAllByText('Chaptered', {}, { timeout: 8000 })).not.toHaveLength(0);
     expect(screen.getByText('Моята библиотека')).toBeOnTheScreen();
-    for (const chip of ['Книги', 'Фенфикшън', 'Всички', 'Чета в момента', 'Искам да прочета', 'Прочетено', 'DNF']) {
+    for (const chip of ['Книги', 'Фенфикшън', 'Всички', 'Чета в момента', 'TBR', 'Прочетено', 'DNF']) {
       expect(screen.getByRole('button', { name: chip })).toBeOnTheScreen();
     }
     expect(screen.queryByRole('button', { name: 'На пауза' })).toBeNull();

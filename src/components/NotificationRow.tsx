@@ -22,14 +22,24 @@ function StoryNotice({ n }: { n: Notification }) {
   const t = useT();
   const { language } = useLanguage();
   const { c, card } = useTheme();
-  const what = t('notifications.story_completed', { title: n.story_title ?? '' });
+  // An invite to read together names who invited you and opens the group (docs/DECISIONS.md, "Read together").
+  const invite = n.type === 'group_invite';
+  const what = invite
+    ? t('notifications.group_invite', { name: n.actor_username ?? t('account.deletedReader'), title: n.story_title ?? '' })
+    : t('notifications.story_completed', { title: n.story_title ?? '' });
   const unread = n.read_at === null;
   return (
     <Pressable
       testID={`notification-${n.id}`}
       accessibilityRole="link"
       accessibilityLabel={unread ? `${what}. ${t('notifications.unread')}` : what}
-      onPress={() => (n.story_id ? router.push(`/story/${n.story_id}` as never) : undefined)}
+      onPress={() =>
+        invite && n.group_id
+          ? router.push(`/group/${n.group_id}` as never)
+          : n.story_id
+            ? router.push(`/story/${n.story_id}` as never)
+            : undefined
+      }
       style={[card, { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.m }]}
     >
       <View style={{ flex: 1, gap: space.xs }}>
@@ -47,7 +57,7 @@ function SocialNotification({ n }: { n: Notification }) {
   const { c, card } = useTheme();
   // No actor once they deleted their account.
   const name = n.actor_username ?? t('account.deletedReader');
-  const what = t(`notifications.${n.type as 'reply' | 'mention' | 'reaction'}`, { name });
+  const what = t(`notifications.${n.type as 'reply' | 'mention' | 'reaction' | 'group_comment'}`, { name });
   const room = n.room_kind === 'epilogue' ? t('room.epilogue') : t('room.chapter', { n: n.section_number ?? 0 });
   const unread = n.read_at === null;
   const path = roomPath(n);

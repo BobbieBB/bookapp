@@ -63,14 +63,18 @@ export async function openRoom(storyId: string, kind: RoomKind, section: number 
 
 type CommentRow = Omit<Comment, 'reactions'> & { reactions: { emoji: Emoji; user_id: string }[] };
 
-export async function loadComments(discussionId: string): Promise<Comment[]> {
+/**
+ * The room's comments: the public ones, or with `groupId` a reading group's own (docs/DECISIONS.md, "Read
+ * together"). The database shows a member both; the room shows one or the other.
+ */
+export async function loadComments(discussionId: string, groupId?: string | null): Promise<Comment[]> {
   const { data: auth } = await supabase.auth.getUser();
   const me = auth.user?.id;
-  const { data, error } = await supabase
+  const query = supabase
     .from('comments')
     .select('id, parent_id, body, created_at, edited_at, deleted_at, author:profiles!comments_author_id_fkey (id, username), reactions (emoji, user_id)')
-    .eq('discussion_id', discussionId)
-    .order('created_at');
+    .eq('discussion_id', discussionId);
+  const { data, error } = await (groupId ? query.eq('group_id', groupId) : query.is('group_id', null)).order('created_at');
   if (error) throw error;
   return (data as unknown as CommentRow[]).map(({ reactions, ...c }) => ({
     ...c,
@@ -81,10 +85,10 @@ export async function loadComments(discussionId: string): Promise<Comment[]> {
   }));
 }
 
-export async function postComment(discussionId: string, body: string, parentId?: string): Promise<{ id: string }> {
+export async function postComment(discussionId: string, body: string, parentId?: string, groupId?: string | null): Promise<{ id: string }> {
   const { data, error } = await supabase
     .from('comments')
-    .insert({ discussion_id: discussionId, body: body.trim(), parent_id: parentId ?? null })
+    .insert({ discussion_id: discussionId, body: body.trim(), parent_id: parentId ?? null, group_id: groupId ?? null })
     .select('id')
     .single();
   if (error) throw error;
