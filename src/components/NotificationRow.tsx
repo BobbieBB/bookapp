@@ -58,7 +58,7 @@ function SocialNotification({ n }: { n: Notification }) {
   // No actor once they deleted their account.
   const name = n.actor_username ?? t('account.deletedReader');
   const what = t(`notifications.${n.type as 'reply' | 'mention' | 'reaction' | 'group_comment'}`, { name });
-  const room = n.room_kind === 'epilogue' ? t('room.epilogue') : t('room.chapter', { n: n.section_number ?? 0 });
+  const room = n.room_kind === 'club' ? t('together.chatTitle') : n.room_kind === 'epilogue' ? t('room.epilogue') : t('room.chapter', { n: n.section_number ?? 0 });
   const unread = n.read_at === null;
   const path = roomPath(n);
 
@@ -112,7 +112,7 @@ function SystemNotice({ n }: { n: Notification }) {
     what = t('notifications.account_restored');
     details.push(t('notifications.restoredBody'));
   }
-  const room = n.room_kind === 'epilogue' ? t('room.epilogue') : n.room_kind ? t('room.chapter', { n: n.section_number ?? 0 }) : null;
+  const room = n.room_kind === 'club' ? t('together.chatTitle') : n.room_kind === 'epilogue' ? t('room.epilogue') : n.room_kind ? t('room.chapter', { n: n.section_number ?? 0 }) : null;
   const unread = n.read_at === null;
   return (
     <View

@@ -79,6 +79,20 @@ select test.ok((select comments = 1 from public.story_rooms('ea500000-0000-0000-
 select test.ok(test.code_of($$select * from public.group_rooms((select v from ids where k = 'group'))$$) is null
   and (select count(*) = 0 from public.group_rooms((select v from ids where k = 'group'))), 'no group rooms for outsiders');
 
+-- The group chat: every member, whatever chapter; no public chat; outsiders see nothing.
+select test.login('00000000-0000-0000-0000-00000000ea02');
+insert into ids values ('club', (public.open_discussion('ea500000-0000-0000-0000-000000000001', 'club')).id);
+insert into public.comments (discussion_id, body, group_id) values ((select v from ids where k = 'club'), 'Thursday?', (select v from ids where k = 'group'));
+select test.ok(test.code_of($$insert into public.comments (discussion_id, body) values ((select v from ids where k = 'club'), 'public chat')$$) = '22023',
+  'no public group chat');
+select test.ok(public.group_chat_count((select v from ids where k = 'group')) = 1, 'the chat counts its comments');
+select test.login('00000000-0000-0000-0000-00000000ea01');
+select test.ok((select count(*) = 1 from public.comments where discussion_id = (select v from ids where k = 'club')), 'Ana reads it');
+select test.ok((select count(*) = 1 from public.my_notifications_v2() where type::text = 'group_comment' and room_kind::text = 'club'), 'and is told');
+select test.login('00000000-0000-0000-0000-00000000ea03');
+select test.ok((select count(*) = 0 from public.comments where discussion_id = (select v from ids where k = 'club')), 'outsiders don''t');
+select test.ok(public.group_chat_count((select v from ids where k = 'group')) = 0, 'nor the count');
+
 -- The link.
 select test.login('00000000-0000-0000-0000-00000000ea01');
 insert into ids values ('token', null);

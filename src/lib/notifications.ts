@@ -23,7 +23,7 @@ export type Notification = {
   story_title: string | null;
   story_kind: 'book' | 'fanfic' | null;
   /** Empty for a notice about a review or a reader, and for an account notice (no room). */
-  room_kind: 'chapter' | 'epilogue' | null;
+  room_kind: 'chapter' | 'epilogue' | 'club' | null;
   section_number: number | null;
   comment_id: string | null;
   /** Moderation notices only: what was reported, the reason it was hidden, and the decision. */
@@ -89,5 +89,6 @@ export const roomPath = (n: Pick<Notification, 'story_id' | 'room_kind' | 'secti
   if (!n.story_id || !n.room_kind) return null;
   const group = n.group_id ? `?group=${n.group_id}` : '';
   if (n.room_kind === 'epilogue') return `/room/${n.story_id}/epilogue${group}`;
+  if (n.room_kind === 'club') return n.group_id ? `/room/${n.story_id}/club${group}` : null;
   return n.section_number === null ? null : `/room/${n.story_id}/${n.section_number}${group}`;
 };

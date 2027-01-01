@@ -36,9 +36,10 @@ import { useKeyboardSpace } from '@/lib/keyboard';
 
 const isLocked = (e: unknown) => (e as { message?: unknown } | null)?.message?.toString().startsWith('locked') === true;
 
-/** "chapter 3" -> 3, "epilogue" -> null; anything else is not a room. */
-function parseRoom(room: string | undefined): { kind: 'chapter'; n: number } | { kind: 'epilogue' } | null {
+/** "chapter 3" -> 3, "epilogue" -> null, "club" -> a reading group's chat (only with ?group); anything else is not a room. */
+function parseRoom(room: string | undefined, group: string | null): { kind: 'chapter'; n: number } | { kind: 'epilogue' } | { kind: 'club' } | null {
   if (room === 'epilogue') return { kind: 'epilogue' };
+  if (room === 'club') return group ? { kind: 'club' } : null;
   const n = Number(room);
   return Number.isInteger(n) && n > 0 ? { kind: 'chapter', n } : null;
 }
@@ -52,7 +53,7 @@ export default function RoomScreen() {
   // A reading group's room (docs/DECISIONS.md, "Read together"): same chapter, the group's own comments.
   const groupId = params.group || null;
   const groupQuery = groupId ? `?group=${groupId}` : '';
-  const target = parseRoom(params.room);
+  const target = parseRoom(params.room, groupId);
   const [tick, setTick] = useState(0);
   const refresh = () => setTick((n) => n + 1);
   // The comment box sits at the end of the discussion: when the keyboard opens for it, scroll down so
@@ -134,14 +135,20 @@ export default function RoomScreen() {
         >
           <View style={{ gap: space.xs }}>
             <T v="moment">
-              <Text testID="room-title">{target.kind === 'epilogue' ? t('room.epilogue') : t(ROOM_NAME[label], { n: target.n })}</Text>
+              <Text testID="room-title">
+                {target.kind === 'club' ? t('together.chatTitle') : target.kind === 'epilogue' ? t('room.epilogue') : t(ROOM_NAME[label], { n: target.n })}
+              </Text>
             </T>
             {target.kind === 'epilogue' ? <T v="muted">{t('room.subtitle')}</T> : null}
+            {/* The group chat is open whatever chapter you're on, so the plot stays in the chapters (PO, 1 Jan 2027). */}
+            {target.kind === 'club' ? <T v="muted">{t('together.chatHint')}</T> : null}
             {groupId ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
                 <View testID="group-room"><T v="muted">{t('together.roomBadge')}</T></View>
                 <Button variant="link" title={t('together.toGroup')} onPress={() => router.push({ pathname: '/group/[id]', params: { id: groupId } })} />
-                <Button variant="link" title={t('together.toPublic')} onPress={() => router.replace(`/room/${params.storyId}/${params.room}`)} />
+                {target.kind !== 'club' ? (
+                  <Button variant="link" title={t('together.toPublic')} onPress={() => router.replace(`/room/${params.storyId}/${params.room}`)} />
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -158,7 +165,9 @@ export default function RoomScreen() {
             <ExplicitDialog onBack={leave} />
           ) : room.error ? (
             locked ? (
-              <T>{target.kind === 'epilogue' ? t('room.lockedEpilogue') : t(LOCKED_ROOM[label], { n: target.n })}</T>
+              <T>
+                {target.kind === 'club' ? t('together.gone') : target.kind === 'epilogue' ? t('room.lockedEpilogue') : t(LOCKED_ROOM[label], { n: target.n })}
+              </T>
             ) : (
               <ErrorText>{t('room.error')}</ErrorText>
             )

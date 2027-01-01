@@ -28,6 +28,9 @@ export const en = {
   'together.leaveConfirm': 'Yes, leave',
   'together.gone': 'This reading group isn’t available. Ask for a new link.',
   'together.roomBadge': '🔒 Your reading group',
+  'together.chatTitle': '💬 Group chat',
+  'together.chatRowHint': 'Who’s where, when to meet, anything but the plot',
+  'together.chatHint': 'No spoilers here: everyone’s on a different chapter. Plot talk goes in the chapter’s discussion.',
   'together.toGroup': 'The group',
   'together.toPublic': 'Public discussion',
 };
@@ -59,6 +62,9 @@ export const bg: Translation<typeof en> = {
   'together.leaveConfirm': 'Да, излез',
   'together.gone': 'Тази група за четене не е достъпна. Поискай нов линк.',
   'together.roomBadge': '🔒 Вашата група за четене',
+  'together.chatTitle': '💬 Чат на групата',
+  'together.chatRowHint': 'Кой докъде е, кога да се видим, всичко освен сюжета',
+  'together.chatHint': 'Без спойлери тук: всеки е на различна глава. За сюжета пишете в обсъждането на главата.',
   'together.toGroup': 'Групата',
   'together.toPublic': 'Общото обсъждане',
 };
