@@ -1,4 +1,4 @@
--- "I don't know how many chapters" (20261228010000_missing_chapter_counts.sql): who can ask, what admins see, and how a
+-- "I don't know how many chapters" (20261231200100_missing_chapter_counts.sql): who can ask, what admins see, and how a
 -- book leaves the list. Runs after spoiler_rules.test.sql (needs its test schema).
 \set ON_ERROR_STOP 1
 \set QUIET 1

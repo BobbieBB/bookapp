@@ -949,3 +949,65 @@ Merging two duplicates that both have readers (moving their progress and discuss
 
 Changes the same day (PO): one **Share** button instead of two (the image where the browser can share or save one, with the text alongside; otherwise the text, plus the screenshot hint in the apps); a short pink line between "My <year> in reading" and the count, on the card and the image; "Not now" on the Home banner hides it only until the app is opened again, so readers keep finding it (from 1 December to 31 January, like the yearly recaps of other apps).
 
+
+Fix (27 Dec 2026, PO's test on Facebook): sharing the year on the web shares the **image alone**. With the text and its link alongside, Facebook made a link preview ("LIVAMI.APP Livami") instead of posting the picture, and Stories weren't offered. The image says livami.app itself. livami.app and its shared-story page now have a link preview (Open Graph: title, description, `site/og.png` 1200×630), so a pasted link shows the Livami card instead of a bare title.
+
+## Friends (PO, 29 Dec 2026)
+
+"Friends like in Goodreads." Mutual: one reader asks, the other accepts (Accept / Decline); either can unfriend, and
+the asker can take back an open request. Found by **username or name** (Profile > Friends, at least 2 letters, at
+most 20 results) or through an **invite link** (livami.app/f/<16 letters/digits>, "Share my link"): opening it and
+tapping Accept makes you friends at once, since sending the link was the inviter's yes. "New link" makes the old one
+stop working. At most 50 open requests per reader. Blocking ends a friendship and hides you from each other's search.
+
+What a friend sees is each reader's choice (Profile > Friends > "What friends see"), and nothing at all to anyone who
+isn't a friend:
+- **Books** (on by default): reading now and how far, finished (with the last date read) and book ratings.
+- **Fanfiction** (off by default, for dark romance readers' privacy): the same; fic ratings stay private, as always.
+- **Goals** (on by default): this year's reading goals and how many were finished (fic numbers only if fics are shared).
+
+The library stays private ("Library: private by default"): friends read it only through `friend_profile()`, which
+applies these choices and never shows hidden stories. The Profile tab has a Friends button that shows open requests
+("Friends · 2 requests"). No push for requests yet. Privacy policy: a "Friends" row, and sections 2, 8 and 13.
+Migration `20261230000000_friends.sql`.
+
+## Book from a cover photo (PO, 30 Dec 2026)
+
+Add > Book > "📷 Find by cover photo": the reader picks a photo or screenshot (photo library, so it works over the air
+with the permission the app already has; no camera button yet). The app makes it ~1000 px JPEG and sends it to the
+`read-cover` Edge Function, which asks **Claude** (Anthropic API, `claude-haiku-5-5`, secret `ANTHROPIC_API_KEY`)
+for the title, author and any visible ISBN. Chosen over Google Cloud Vision: Vision only returns text, Claude also
+tells title from author and reads Cyrillic and decorative cover fonts.
+
+What was read fills the usual search (ISBN if read, else title + author), so the reader picks a real edition with its
+cover and chapters; "Add it by hand" opens with title and author filled in. When the book has no cover, "Use my photo
+as my cover (only you see it)" is on by default and the photo becomes the reader's custom cover.
+
+Costs: 20 reads per reader per day, 300 for the app (`cover_read_take`, table `cover_reads`: who and when, rows
+cleared after two days; never the image). The image is not stored or logged. Privacy policy: Anthropic as a processor
+(section 4), a "Cover photos" paragraph (section 5) and section 7. Migration `20261231000000_cover_reads.sql`.
+
+## Read together (PO, 30 Dec 2026)
+
+"Invite a friend to read together." A **reading group** is up to 10 readers of one story (one edition) with their own
+chapter discussions. Started from the story page ("Read together with friends"); members invite **friends** (they
+get a notification and a push, and accept or decline) or share the group's **link** (livami.app/g/<token>; opening it
+and tapping Join is the yes, unless someone in the group blocked you or the group is full). Joining puts the story in
+your library (currently reading) if it isn't there.
+
+The group's discussions are the story's usual rooms with the group's own comments: same spoiler wall (a chapter's
+group comments open when you reach it), shown in the room as "🔒 Your reading group" with a link to the public
+discussion and back. Comments carry `group_id`; only members read or write them (row policies), replies stay in their
+thread's group, public room counts and "N new comments" hints leave other groups out, and mentions or replies in a
+group never reach outsiders. A new group comment notifies the other members who can open that chapter
+(`group_comment`, pushed and bundled like replies). We don't show who is on which chapter (PO chose discussions and
+notifications only). When the last member leaves (or deletes their account), the group and its comments are deleted.
+Limits: 10 readers counting open invites, 30 groups started per reader. Privacy policy: a "Reading groups" row, and
+section 8. Migrations `20261231100000_read_together_types.sql` (enum values) and `20261231100100_read_together.sql`.
+Built on Friends (#172).
+
+## "TBR" instead of "Want to Read" (PO, 31 Dec 2026)
+
+The want_to_read shelf is called **TBR** in both languages: the word booktok and fic readers use. Where a reader picks a
+status for a new book it says "TBR (to be read)" / "TBR (за четене)", so newcomers learn it once. Goodreads texts keep
+Goodreads' own shelf name ("Want to Read"), since that's what readers see there.

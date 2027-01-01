@@ -112,8 +112,8 @@ describe('a book you are reading', () => {
     // The sheet of statuses opens on the current one.
     expect(await screen.findByRole('button', { name: 'Currently Reading', selected: true })).toBeOnTheScreen();
     expect(screen.queryByText('On Hold')).toBeNull();
-    await fireEvent.press(screen.getByText('Want to Read'));
-    expect(await screen.findByRole('button', { name: 'Status: Want to Read. Change' }, { timeout: 8000 })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('TBR'));
+    expect(await screen.findByRole('button', { name: 'Status: TBR. Change' }, { timeout: 8000 })).toBeOnTheScreen();
     expect(await entry(bookId)).toMatchObject({ status: 'want_to_read' });
     expect(screen.queryByLabelText('Add to favourites')).toBeNull();
   });

@@ -110,6 +110,11 @@ export function RootStack() {
           <Stack.Screen name="admin" options={pushed} />
           <Stack.Screen name="moderation" options={pushed} />
           <Stack.Screen name="rooms/[storyId]" options={pushed} />
+          <Stack.Screen name="friends" options={pushed} />
+          <Stack.Screen name="friend/[id]" options={pushed} />
+          <Stack.Screen name="invite/[token]" options={pushed} />
+          <Stack.Screen name="group/[id]" options={pushed} />
+          <Stack.Screen name="join/[token]" options={pushed} />
         </Stack.Protected>
         <Stack.Protected guard={hasProfile}>
           <Stack.Screen name="delete-account" options={pushed} />

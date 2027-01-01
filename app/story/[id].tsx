@@ -9,6 +9,7 @@ import { AdminStoryTools } from '@/components/AdminStoryTools';
 import { BookReviews } from '@/components/BookReviews';
 import { Journal } from '@/components/Journal';
 import { Readings } from '@/components/Readings';
+import { ReadTogether } from '@/components/ReadTogether';
 import { StoryRooms } from '@/components/StoryRooms';
 import { CoverActions, CoverEditButton, useCustomCover } from '@/components/CustomCover';
 import { StoryCover } from '@/components/StoryCover';
@@ -95,6 +96,7 @@ export default function StoryScreen() {
           <StoryBody story={shown.story} entry={shown.entry} others={shown.others} userId={userId} onChanged={reload} />
           {shown.entry ? <Readings storyId={shown.story.id} version={version} /> : null}
           <StoryRooms storyId={shown.story.id} version={version} label={sectionLabel(shown.story)} />
+          <ReadTogether storyId={shown.story.id} version={version} />
           {shown.entry ? (
             <Journal
               storyId={shown.story.id}

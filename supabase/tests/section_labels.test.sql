@@ -18,7 +18,7 @@ select test.ok(test.error_of($$insert into public.stories (kind, title, author_n
 select test.ok(test.error_of($$insert into public.stories (kind, title, author_name, language, has_chapters, page_count, status, source, section_label)
   values ('book', 'Paged', 'x', 'en', false, 200, 'completed', 'manual', 'part')$$) is not null, 'a book split by pages keeps the default');
 
--- A book added without its count, whose contents list parts (20261227010000_book_parts_count.sql).
+-- A book added without its count, whose contents list parts (20261231200000_book_parts_count.sql).
 insert into auth.users (id) values ('5e500000-0000-0000-0000-0000000000c1');
 insert into public.profiles (id, username) values ('5e500000-0000-0000-0000-0000000000c1', 'partsreader');
 insert into public.stories (id, kind, title, author_name, language, has_chapters, total_sections, status, source) values
