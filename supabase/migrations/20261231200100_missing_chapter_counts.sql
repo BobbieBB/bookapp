@@ -58,7 +58,7 @@ end $$;
 revoke execute on function public.books_missing_count() from public, anon;
 grant execute on function public.books_missing_count() to authenticated;
 
--- As in 20261227010000_book_parts_count.sql, and now:
+-- As in 20261231200000_book_parts_count.sql, and now:
 --   - an admin sets the count of a book that isn't in their own library;
 --   - readers who already finished the book are at its end, as when a moderator accepts a new count.
 create or replace function public.set_book_chapter_count(p_story uuid, p_count int, p_label text default 'chapter')

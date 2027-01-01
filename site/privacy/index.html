@@ -34,7 +34,7 @@ EU representative: not needed while the operator is established in the EU.</p>
 <h2>2. The short version</h2>
 <ul>
 <li>Livami is an app for talking about books and fanfiction chapter by chapter and keeping a reading journal. We keep what you need to use it: your account, your library, your reading progress, what you post.</li>
-<li>Other signed-in readers can see your Name and the public part of your profile (whether you read books and/or fanfiction, favourite genres and fandoms, join date), your comments and book reviews and ratings (section 13). Your library and reading progress are private. Nothing is public to people who are not signed in.</li>
+<li>Other signed-in readers can see your Name and the public part of your profile (whether you read books and/or fanfiction, favourite genres and fandoms, join date), your comments and book reviews and ratings (section 13). Your library and reading progress are private; your friends see only what you choose to share with them. Nothing is public to people who are not signed in.</li>
 <li>We do <strong>not</strong> show ads, do <strong>not</strong> sell your data and do <strong>not</strong> share it for advertising.</li>
 <li>Our analytics are our own and record which features are used (never what you write or read). They are <strong>off unless you switch them on</strong>, at sign-up or later in Profile ("Help us improve the app").</li>
 <li>You can delete your account inside the app. You choose whether your comments stay (without your name) or are erased.</li>
@@ -77,8 +77,18 @@ EU representative: not needed while the operator is established in the EU.</p>
 </tr>
 <tr>
 <td><strong>Visibility of your library</strong></td>
-<td>Your library entries are <strong>private</strong>: only you can read them, and no one, including you, can make an entry visible to other readers. Counts that use everyone's entries (for example how many readers a story has, or what is lively in a fandom) are calculated inside the database and never show who the readers are.</td>
+<td>Your library entries are <strong>private</strong>: only you can read them, except what you choose to show your friends (see “Friends”). Counts that use everyone's entries (for example how many readers a story has, or what is lively in a fandom) are calculated inside the database and never show who the readers are.</td>
 <td>Contract; data protection by default (GDPR Art. 25).</td>
+</tr>
+<tr>
+<td><strong>Friends</strong> (optional)</td>
+<td>Who you are friends with, open friend requests, your invite link, and what you chose to show friends. Only while you are friends, and only what you switched on, a friend can see: for books (on unless you switch it off) what you are reading and how far, what you finished and when, and your book ratings; the same for fanfiction (off unless you switch it on; fanfiction ratings stay private); and this year's reading goals and how many you finished (on unless you switch it off). You change this in Profile > Friends > &ldquo;What friends see&rdquo;. Readers who are not your friends see none of it. A fic marked as only for logged-in AO3 users is shown only to friends who added it too.</td>
+<td>Contract (you ask for the feature).</td>
+</tr>
+<tr>
+<td><strong>Reading groups</strong> (optional)</td>
+<td>The groups you start or join (&ldquo;Read together&rdquo;), who invited whom, the group’s link, and the comments you write in a group. A group’s comments are seen only by its members (and by moderators if someone reports one), behind the same chapter rule as all discussions. When the last member leaves, the group and its comments are deleted.</td>
+<td>Contract (you ask for the feature).</td>
 </tr>
 <tr>
 <td><strong>Stories you add</strong></td>
@@ -194,6 +204,12 @@ EU representative: not needed while the operator is established in the EU.</p>
 <td>EU (Ireland)</td>
 </tr>
 <tr>
+<td><strong>Anthropic (Claude)</strong></td>
+<td>Processor</td>
+<td>Only if you use &ldquo;Find by cover photo&rdquo;: the picture you choose, made small on your phone (about 1000 px), sent by our server, which asks Claude to read the title and author. Not your name, account or e-mail address. We do not store the picture unless you choose to keep it as your own cover (see &ldquo;Custom covers&rdquo;), and we do not log it. Anthropic does not use it to train its models.</td>
+<td>USA</td>
+</tr>
+<tr>
 <td><strong>Apple App Store / Google Play</strong></td>
 <td>Independent controllers</td>
 <td>Their own data about your download and purchases, under their own policies. We do not get your Apple/Google identity.</td>
@@ -212,6 +228,7 @@ EU representative: not needed while the operator is established in the EU.</p>
 <p>When you search for a book, the app sends your <strong>search text</strong> (title, author or ISBN) directly from your phone to <strong>Open Library</strong> (openlibrary.org, run by the Internet Archive, a US non-profit). Your phone's IP address is visible to them in the usual way. The request identifies the app as <code>Livami/&lt;version&gt;</code> with a link to the project page, <strong>not</strong> with your name, account or e-mail address. Searches start after you type 3 characters and pause. Book cover images shown from Open Library are loaded from <code>covers.openlibrary.org</code> in the same way. Open Library is a separate controller under its own policy: https://openlibrary.org/.</p>
 <p><strong>Google Books.</strong> The same search text is also sent to <strong>Google Books</strong> (Google, USA), but not from your phone: the app sends it to our server (Supabase), which asks Google with our own key. Google sees our server, not your phone, your account or your IP address. Cover images found on Google Books are loaded by your phone from <code>books.google.com</code>, so Google sees your phone's IP address when it shows them. Google is a separate controller under its own policy: https://policies.google.com/privacy</p>
 <p><strong>Biblioman.</strong> When your search is in Cyrillic or is an ISBN, the same search text is also sent to <strong>Biblioman</strong> (biblioman.chitanka.info, Bulgaria), again only from our server, never from your phone; Biblioman sees our server, not you. Its covers are copied to our server once, so your phone never loads them from Biblioman. Biblioman is a separate controller of its own catalogue.</p>
+<p><strong>Cover photos.</strong> If you tap &ldquo;Find by cover photo&rdquo;, the picture you choose is made small on your phone and sent to our server, which asks <strong>Claude</strong> (Anthropic, USA) to read the book’s title and author; the app then searches for them as above. Anthropic sees our server, not your phone or your account. At most 20 a day per reader. We record only that you read a cover and when (for the daily limit, deleted after two days), never the picture, unless you choose to keep it as your own cover.</p>
 <p>The app makes no network calls to AO3. When you paste an AO3 link, it is only tidied up and looked up in our own database; the details are read from text you paste yourself. If you tap an AO3 link, it opens AO3 in your browser, and AO3 then handles your data under its own policy.</p>
 <h2>6. How long we keep data</h2>
 <table>
@@ -281,10 +298,10 @@ EU representative: not needed while the operator is established in the EU.</p>
 </tbody>
 </table>
 <h2>7. Transfers outside the EU/EEA</h2>
-<p>Some recipients are in, or may access data from, the United States or elsewhere: Expo, Apple, Google, Open Library (Internet Archive), and, for support functions, possibly Supabase and Resend (both host our data in Ireland). Where a recipient is outside the EEA, we rely on the EU-US Data Privacy Framework (if the recipient is certified) or the EU Standard Contractual Clauses. You can ask us for a copy of the safeguards.</p>
+<p>Some recipients are in, or may access data from, the United States or elsewhere: Expo, Apple, Google, Open Library (Internet Archive), Anthropic, and, for support functions, possibly Supabase and Resend (both host our data in Ireland). Where a recipient is outside the EEA, we rely on the EU-US Data Privacy Framework (if the recipient is certified) or the EU Standard Contractual Clauses. You can ask us for a copy of the safeguards.</p>
 <h2>8. Deleting your account, and what happens to your content</h2>
 <p>Go to <strong>Profile &gt; "Delete my account"</strong> (Bulgarian: "Изтрий акаунта ми"). Before you confirm, the screen tells you what stays and what goes. <strong>Deletion cannot be undone.</strong></p>
-<p><strong>Always deleted:</strong> your profile, library and progress, ratings, reactions, follows, blocks, notifications, reports you filed, custom covers (including the files), your reading journal, analytics events and your analytics consent record, and push tokens. All your sessions are ended.</p>
+<p><strong>Always deleted:</strong> your profile, library and progress, ratings, reactions, follows, blocks, notifications, friendships and your invite link, reading group memberships, reports you filed, custom covers (including the files), your reading journal, analytics events and your analytics consent record, and push tokens. All your sessions are ended.</p>
 <p><strong>Comments and reviews, your choice:</strong> before you confirm, the screen asks you to choose, with no answer preselected.
 - <em>"Keep my comments as 'Deleted reader'":</em> they stay, shown as written by "Deleted reader", with no avatar and no link to a profile, so other readers' replies still make sense.
 - <em>"Erase them":</em> the text of each comment is erased (the place in the thread stays, showing "This comment was deleted"), and your reviews are deleted.</p>
@@ -308,7 +325,7 @@ EU representative: not needed while the operator is established in the EU.</p>
 <h2>12. Ads, selling, tracking</h2>
 <p>No advertising, no ad networks, no sale or sharing of personal data for advertising, no cross-app tracking, no profiling for marketing.</p>
 <h2>13. Content that is public inside the app</h2>
-<p>Other signed-in readers can see: your Name and profile (whether you read books and/or fanfiction, favourite genres and fandoms, join date); your comments (in chapters they unlocked), reviews and <strong>individual book ratings</strong>. They <strong>cannot</strong> see your library, your reading progress, your reading journal or your custom covers. Fanfiction ratings are private to the rater. Everything is behind login and is not meant to be indexed by search engines. Please do not post personal information about yourself or others.</p>
+<p>Other signed-in readers can see: your Name and profile (whether you read books and/or fanfiction, favourite genres and fandoms, join date); your comments (in chapters they unlocked), reviews and <strong>individual book ratings</strong>. They <strong>cannot</strong> see your library or your reading progress (except your friends, for what you share with them), nor your reading journal or your custom covers. Fanfiction ratings are private to the rater. Everything is behind login and is not meant to be indexed by search engines. Please do not post personal information about yourself or others.</p>
 <h2>14. Changes to this policy</h2>
 <p>We will update this policy when the app changes. For material changes we will tell you in the app (or by e-mail) before they apply, normally 30 days ahead. The date at the top shows the current version; older versions are available on request.</p>
 <h2>15. Contact</h2>
@@ -326,7 +343,7 @@ EU representative: not needed while the operator is established in the EU.</p>
 <h2>2. Накратко</h2>
 <ul>
 <li>Livami е приложение за разговори за книги и фенфикшън глава по глава и за читателски дневник. Пазим това, което ти трябва, за да го ползваш: акаунта ти, библиотеката ти, докъде си стигнал(а) и това, което публикуваш.</li>
-<li>Другите влезли читатели виждат името ти (Name) и публичната част от профила ти (дали четеш книги и/или фенфикшън, любими жанрове и фендъми, откога си в Livami), коментарите, ревютата и оценките ти за книги (раздел 13). <strong>Библиотеката и напредъкът ти са лични.</strong> Нищо не е публично за хора, които не са влезли в приложението.</li>
+<li>Другите влезли читатели виждат името ти (Name) и публичната част от профила ти (дали четеш книги и/или фенфикшън, любими жанрове и фендъми, откога си в Livami), коментарите, ревютата и оценките ти за книги (раздел 13). <strong>Библиотеката и напредъкът ти са лични;</strong> приятелите ти виждат само това, което избереш да споделиш с тях. Нищо не е публично за хора, които не са влезли в приложението.</li>
 <li><strong>Нямаме</strong> реклами, <strong>не продаваме</strong> данните ти и <strong>не ги споделяме</strong> за реклама.</li>
 <li>Статистиката ни е наша и брои кои функции се ползват (никога какво пишеш или четеш). Тя е <strong>изключена, освен ако не я включиш</strong> при регистрацията или по-късно в Профил („Помогни ни да подобрим приложението“).</li>
 <li>Можеш да изтриеш акаунта си в самото приложение. Ти избираш дали коментарите ти остават (без името ти) или се изтриват.</li>
@@ -369,8 +386,18 @@ EU representative: not needed while the operator is established in the EU.</p>
 </tr>
 <tr>
 <td><strong>Видимост на библиотеката</strong></td>
-<td>Библиотеката ти е <strong>лична</strong>: само ти я виждаш и никой, включително ти, не може да направи запис видим за други читатели. Числата, които ползват всички библиотеки (напр. колко читатели има една история или какво е горещо в един фендъм), се смятат в базата данни и никога не показват кои са читателите.</td>
+<td>Библиотеката ти е <strong>лична</strong>: само ти я виждаш, освен това, което избереш да показваш на приятелите си (виж „Приятели“). Числата, които ползват всички библиотеки (напр. колко читатели има една история или какво е горещо в един фендъм), се смятат в базата данни и никога не показват кои са читателите.</td>
 <td>Договор; защита на данните по подразбиране (чл. 25 от ОРЗД).</td>
+</tr>
+<tr>
+<td><strong>Приятели</strong> (по избор)</td>
+<td>С кого си приятел(ка), неотговорените покани, линкът ти за покана и какво си избрал(а) да виждат приятелите. Само докато сте приятели и само това, което си включил(а), приятел вижда: за книгите (включено, освен ако го изключиш) какво четеш и докъде си, какво си прочел(а) и кога, и оценките ти за книги; същото за фенфикшън (изключено, освен ако го включиш; оценките за фенфикшън остават лични); и целите ти за четене за годината и колко си прочел(а) (включено, освен ако го изключиш). Променяш го в Профил > Приятели > „Какво виждат приятелите“. Читатели, които не са ти приятели, не виждат нищо от това. Фикшън, отбелязан като само за влезли потребители на AO3, виждат само приятели, които също са го добавили.</td>
+<td>Договор (ти искаш функцията).</td>
+</tr>
+<tr>
+<td><strong>Групи за четене</strong> (по избор)</td>
+<td>Групите, които създаваш или в които влизаш („Четем заедно“), кой кого е поканил, линкът на групата и коментарите ти в групата. Коментарите в група виждат само членовете ѝ (и модераторите, ако някой ги докладва), зад същото правило за главите като всички обсъждания. Когато и последният член излезе, групата и коментарите ѝ се изтриват.</td>
+<td>Договор (ти искаш функцията).</td>
 </tr>
 <tr>
 <td><strong>Истории, които добавяш</strong></td>
@@ -486,6 +513,12 @@ EU representative: not needed while the operator is established in the EU.</p>
 <td>ЕС (Ирландия)</td>
 </tr>
 <tr>
+<td><strong>Anthropic (Claude)</strong></td>
+<td>Обработващ</td>
+<td>Само ако ползваш „Намери по снимка на корицата“: избраната от теб снимка, смалена на телефона ти (около 1000 px), изпратена от нашия сървър, който пита Claude да разчете заглавието и автора. Не и името, акаунта или имейлът ти. Не пазим снимката, освен ако избереш да я сложиш за своя корица (виж „Собствени корици“), и не я записваме в логове. Anthropic не я ползва за обучение на моделите си.</td>
+<td>САЩ</td>
+</tr>
+<tr>
 <td><strong>Apple App Store / Google Play</strong></td>
 <td>Самостоятелни администратори</td>
 <td>Собствените им данни за изтеглянето, по техните политики. Не получаваме Apple/Google самоличността ти.</td>
@@ -504,6 +537,7 @@ EU representative: not needed while the operator is established in the EU.</p>
 <p>Когато търсиш книга, приложението праща <strong>текста на търсенето</strong> (заглавие, автор или ISBN) директно от телефона ти към <strong>Open Library</strong> (openlibrary.org, на Internet Archive, американска организация с нестопанска цел). Те виждат IP адреса на телефона ти по обичайния начин. Заявката представя приложението като <code>Livami/&lt;версия&gt;</code> с линк към страницата на проекта, <strong>не</strong> с името, акаунта или имейла ти. Търсенето започва, след като напишеш 3 знака и спреш. Кориците от Open Library се зареждат от <code>covers.openlibrary.org</code> по същия начин. Open Library е отделен администратор със собствена политика: https://openlibrary.org/</p>
 <p><strong>Google Books.</strong> Същият текст на търсенето отива и до <strong>Google Books</strong> (Google, САЩ), но не от телефона ти: приложението го праща на нашия сървър (Supabase), който пита Google с наш ключ. Google вижда нашия сървър, а не телефона, акаунта или IP адреса ти. Кориците от Google Books телефонът ти зарежда от <code>books.google.com</code>, така че Google вижда IP адреса на телефона ти, когато ги показва. Google е отделен администратор със собствена политика: https://policies.google.com/privacy</p>
 <p><strong>Библиоман.</strong> Когато търсиш на кирилица или по ISBN, същият текст на търсенето отива и до <strong>Библиоман</strong> (biblioman.chitanka.info, България), отново само от нашия сървър, никога от телефона ти; Библиоман вижда нашия сървър, а не теб. Кориците му копираме веднъж на нашия сървър, така че телефонът ти никога не ги зарежда от Библиоман. Библиоман е отделен администратор на собствения си каталог.</p>
+<p><strong>Снимки на корици.</strong> Ако натиснеш „Намери по снимка на корицата&ldquo;, избраната снимка се смалява на телефона ти и отива до нашия сървър, който пита <strong>Claude</strong> (Anthropic, САЩ) да разчете заглавието и автора на книгата; после приложението ги търси както е описано горе. Anthropic вижда нашия сървър, а не телефона или акаунта ти. Най-много 20 на ден на читател. Записваме само, че си разчел(а) корица и кога (заради дневния лимит, изтрива се след два дни), никога самата снимка, освен ако избереш да я сложиш за своя корица.</p>
 <p>Приложението не прави заявки към AO3. Когато поставиш линк от AO3, той само се подрежда и търси в нашата база; данните се четат от текста, който поставяш ти. Ако цъкнеш линк към AO3, той се отваря в браузъра ти и оттам AO3 обработва данните ти по своята политика.</p>
 <h2>6. Колко дълго пазим данните</h2>
 <table>
@@ -573,10 +607,10 @@ EU representative: not needed while the operator is established in the EU.</p>
 </tbody>
 </table>
 <h2>7. Прехвърляне извън ЕС/ЕИП</h2>
-<p>Някои получатели са в САЩ или другаде, или имат достъп оттам: Expo, Apple, Google, Open Library (Internet Archive), а за поддръжка евентуално и Supabase и Resend (и двете пазят данните ни в Ирландия). Когато получателят е извън ЕИП, разчитаме на Рамката за защита на данните ЕС–САЩ (ако е сертифициран) или на Стандартните договорни клаузи на ЕС. Можеш да поискаш копие на гаранциите.</p>
+<p>Някои получатели са в САЩ или другаде, или имат достъп оттам: Expo, Apple, Google, Open Library (Internet Archive), Anthropic, а за поддръжка евентуално и Supabase и Resend (и двете пазят данните ни в Ирландия). Когато получателят е извън ЕИП, разчитаме на Рамката за защита на данните ЕС–САЩ (ако е сертифициран) или на Стандартните договорни клаузи на ЕС. Можеш да поискаш копие на гаранциите.</p>
 <h2>8. Изтриване на акаунта и какво става със съдържанието ти</h2>
 <p>Отиди в <strong>Профил → „Изтрий акаунта ми“</strong>. Преди да потвърдиш, екранът казва какво остава и какво изчезва. <strong>Изтриването не може да се отмени.</strong></p>
-<p><strong>Винаги се изтриват:</strong> профилът, библиотеката и напредъкът, оценките, реакциите, следванията, блокиранията, известията, докладите, които си подал(а), собствените корици (заедно с файловете), читателският дневник, статистиката и записът за съгласието ти за нея, push токените. Излизаш от всички устройства.</p>
+<p><strong>Винаги се изтриват:</strong> профилът, библиотеката и напредъкът, оценките, реакциите, следванията, блокиранията, известията, приятелствата и линка ти за покана, членството в групи за четене, докладите, които си подал(а), собствените корици (заедно с файловете), читателският дневник, статистиката и записът за съгласието ти за нея, push токените. Излизаш от всички устройства.</p>
 <p><strong>Коментари и ревюта, по твой избор:</strong> преди да потвърдиш, екранът те кара да избереш, без предварително избран отговор.
 - <em>„Запази коментарите ми като „Изтрит читател““:</em> остават, подписани „Изтрит читател“, без снимка и без линк към профил, за да имат смисъл отговорите на другите.
 - <em>„Изтрий ги“:</em> текстът на всеки коментар се изтрива (мястото в разговора остава с „Този коментар е изтрит“), а ревютата ти се изтриват.</p>
@@ -600,7 +634,7 @@ EU representative: not needed while the operator is established in the EU.</p>
 <h2>12. Реклами, продажба, проследяване</h2>
 <p>Нямаме реклами, рекламни мрежи, продажба или споделяне на лични данни за реклама, проследяване между приложения или профилиране за маркетинг.</p>
 <h2>13. Какво виждат другите в приложението</h2>
-<p>Другите влезли читатели виждат: името ти и профила ти (дали четеш книги и/или фенфикшън, любими жанрове и фендъми, откога си в Livami); коментарите ти (в главите, които са отключили), ревютата и <strong>отделните ти оценки за книги</strong>. <strong>Не виждат</strong> библиотеката ти, напредъка ти, читателския ти дневник и собствените ти корици. Оценките за фенфикшън са лични. Всичко е зад вход и не е предназначено за търсачки. Моля, не публикувай лична информация за себе си или за други.</p>
+<p>Другите влезли читатели виждат: името ти и профила ти (дали четеш книги и/или фенфикшън, любими жанрове и фендъми, откога си в Livami); коментарите ти (в главите, които са отключили), ревютата и <strong>отделните ти оценки за книги</strong>. <strong>Не виждат</strong> библиотеката ти и напредъка ти (освен приятелите ти, за това, което споделяш с тях), нито читателския ти дневник и собствените ти корици. Оценките за фенфикшън са лични. Всичко е зад вход и не е предназначено за търсачки. Моля, не публикувай лична информация за себе си или за други.</p>
 <h2>14. Промени в тази политика</h2>
 <p>Ще обновяваме политиката, когато приложението се променя. За съществени промени ще те уведомим в приложението (или по имейл), преди да влязат в сила. Датата горе показва текущата версия; по-стари версии се предоставят при поискване.</p>
 <h2>15. Контакт</h2>

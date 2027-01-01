@@ -57,7 +57,7 @@ describe('sharing a list (PO, 27 Nov 2026)', () => {
 
   it('lists the books with their Livami links, under the shelf name', () => {
     expect(listMessage([book], { kind: 'book', filter: 'want_to_read' }, en)).toBe(
-      `Books from my library on Livami (Want to Read):\n\n• The Lantern Keeper — Mara Vell\n  Livami: https://livami.app/s/${id}`,
+      `Books from my library on Livami (TBR):\n\n• The Lantern Keeper — Mara Vell\n  Livami: https://livami.app/s/${id}`,
     );
     expect(listMessage([book], { kind: 'book', filter: 'all' }, bg)).toMatch(/^Книги от моята библиотека в Livami:\n/);
   });

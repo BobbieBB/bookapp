@@ -19,12 +19,13 @@ export const ROOMS_ON_STORY_PAGE = 3;
  * an 18+ confirmation"). The room list may predate the reader's yes (given on another door): the profile
  * has the latest answer. Render `dialog` once in the screen.
  */
-export function useEnterRoom(storyId: string) {
+export function useEnterRoom(storyId: string, groupId?: string) {
   const { profile } = useAuth();
   const gate = useExplicitGate();
+  // A reading group's room is the same chapter with the group's own comments (docs/DECISIONS.md, "Read together").
   const enter = (room: Room) =>
     gate.ask(room.adult_only && profile?.adult_confirmed !== true, () =>
-      router.push(`/room/${storyId}/${room.kind === 'epilogue' ? 'epilogue' : room.section_number}`),
+      router.push(`/room/${storyId}/${room.kind === 'epilogue' ? 'epilogue' : room.section_number}${groupId ? `?group=${groupId}` : ''}`),
     );
   return { enter, dialog: gate.dialog };
 }

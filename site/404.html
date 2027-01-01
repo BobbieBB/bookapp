@@ -44,6 +44,39 @@
 <p><a id="open" href="livami://"><span lang="en">I have the Android app: open it there</span><span lang="bg">Имам приложението за Android: отвори го там</span></a></p>
 <p><span lang="en">Livami works in any browser, on iPhone too. On Android, you can also get the app on <a href="https://play.google.com/store/apps/details?id=app.livami">Google Play</a>.</span><span lang="bg">Livami работи във всеки браузър, и на iPhone. На Android можеш да изтеглиш и приложението от <a href="https://play.google.com/store/apps/details?id=app.livami">Google Play</a>.</span></p>
 </main>
+<!-- A friend's invite link (livami.app/f/<token>, the app's "Invite a friend"). Names nobody: the app shows who sent it. -->
+<main id="friend" hidden>
+<h1><span lang="en">A friend wants to read with you</span><span lang="bg">Някой иска да чете заедно с теб</span></h1>
+<p><span lang="en">On Livami, friends see what each other is reading and talk about books and fanfiction chapter by chapter, without spoilers.</span><span lang="bg">В Livami приятелите виждат какво чете другият и обсъждат книги и фенфикшън глава по глава, без спойлери.</span></p>
+<p><a id="friend-web" class="button" href="https://livami.expo.app"><span lang="en">Open in the browser</span><span lang="bg">Отвори в браузъра</span></a></p>
+<p><a id="friend-open" href="livami://"><span lang="en">I have the Android app: open it there</span><span lang="bg">Имам приложението за Android: отвори го там</span></a></p>
+<p><span lang="en">Livami works in any browser, on iPhone too. On Android, you can also get the app on <a href="https://play.google.com/store/apps/details?id=app.livami">Google Play</a>.</span><span lang="bg">Livami работи във всеки браузър, и на iPhone. На Android можеш да изтеглиш и приложението от <a href="https://play.google.com/store/apps/details?id=app.livami">Google Play</a>.</span></p>
+</main>
+<script>
+  (() => {
+    // A reading group's link (livami.app/g/<token>): same page, pointing at the group.
+    const g = /^\/g\/([a-z0-9]{16})\/?$/i.exec(location.pathname);
+    if (!g) return;
+    document.title = 'Livami';
+    document.getElementById('missing').hidden = true;
+    document.getElementById('friend').hidden = false;
+    const token = g[1].toLowerCase();
+    document.getElementById('friend-web').href = 'https://livami.expo.app/join/' + token;
+    document.getElementById('friend-open').href = 'livami://join/' + token;
+  })();
+</script>
+<script>
+  (() => {
+    const f = /^\/f\/([a-z0-9]{16})\/?$/i.exec(location.pathname);
+    if (!f) return;
+    document.title = 'Livami';
+    document.getElementById('missing').hidden = true;
+    document.getElementById('friend').hidden = false;
+    const token = f[1].toLowerCase();
+    document.getElementById('friend-web').href = 'https://livami.expo.app/invite/' + token;
+    document.getElementById('friend-open').href = 'livami://invite/' + token;
+  })();
+</script>
 <script>
   (() => {
     const m = /^\/s\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(location.pathname);

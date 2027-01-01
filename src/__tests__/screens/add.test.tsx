@@ -483,7 +483,7 @@ it('a book can be added as listened to, with the wording for one already finishe
   await fireEvent.changeText(screen.getByLabelText('Author'), 'Someone');
   await fireEvent.changeText(screen.getByLabelText('Chapters'), '12');
   expect(screen.getByLabelText('I listen to it as an audiobook 🎧')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Want to read' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'TBR (to be read)' }));
   await fireEvent(screen.getByLabelText('I listen to it as an audiobook 🎧'), 'valueChange', true);
   await pressAdd();
   await waitFor(

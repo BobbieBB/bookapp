@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal';
 import { useLegalUrl } from '@/lib/legalLinks';
 import { FICS_IN_DISCOVER } from '@/lib/discoverKind';
+import { openRequests } from '@/lib/friends';
 import { addFavouriteFandom, favouriteFandoms, removeFavouriteFandom, suggestedFandoms } from '@/lib/discover';
 import { disablePush, enablePush, pushIsOn, type PushStatus } from '@/lib/pushDevice';
 import { useLookup } from '@/lib/useLookup';
@@ -258,6 +259,8 @@ export default function Profile() {
           </View>
         </Card>
 
+        <FriendsLink />
+
         <Card>
           <Button variant="link" title={t('year.link')} onPress={() => router.push('/year')} />
           <Button variant="link" title={t('goodreads.link')} onPress={() => router.push('/import-goodreads')} />
@@ -273,6 +276,23 @@ export default function Profile() {
         <Button variant="link" title={t('account.deleteLink')} onPress={() => router.push('/delete-account')} />
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+// Friends, with how many requests wait for an answer (read when the tab opens).
+function FriendsLink() {
+  const t = useT();
+  const router = useRouter();
+  const { data } = useLookup('friend-requests', openRequests);
+  const count = data ?? 0;
+  return (
+    <Card>
+      <Button
+        title={count > 0 ? t('friends.linkWithRequests', { count }) : t('friends.link')}
+        variant={count > 0 ? 'primary' : 'secondary'}
+        onPress={() => router.push('/friends')}
+      />
+    </Card>
   );
 }
 

@@ -190,7 +190,7 @@ select test.ok((select body ->> 'text' not like '%quiet@example.test%' from test
   'feedback that did not ask shows no address');
 delete from public.feedback where body in ('please answer', 'no reply needed');
 
--- Books whose readers don't know the chapter count (20261228010000_missing_chapter_counts.sql).
+-- Books whose readers don't know the chapter count (20261231200100_missing_chapter_counts.sql).
 delete from test.mail_calls;
 delete from public.missing_chapter_counts;
 update public.moderation_email_settings set digest_sent_through = null;

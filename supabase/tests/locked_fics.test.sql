@@ -1,4 +1,4 @@
--- Fics locked to logged-in AO3 users (20261229000000_locked_fics.sql): only readers who added one, and moderators, see it.
+-- Fics locked to logged-in AO3 users (20261231200200_locked_fics.sql): only readers who added one, and moderators, see it.
 -- Runs after spoiler_rules.test.sql and fic_without_link.test.sql (needs test.code_of). Invented works only.
 \set ON_ERROR_STOP 1
 \set QUIET 1

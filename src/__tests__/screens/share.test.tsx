@@ -95,6 +95,8 @@ describe('a story that is not available', () => {
     const lockedId = (await fic(`Locked Away ${run}`, true)).id;
     await renderScreen('en', routes, `/story/${lockedId}`);
     expect(await screen.findByText('Only readers who added this fic can see it on Livami.', {}, { timeout: 8000 })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Book options' })); // Share lives in this menu
+    expect(screen.getByText('This fic')).toBeOnTheScreen();
     expect(screen.queryByText('Share with a friend')).toBeNull();
     screen.unmount();
     await supabase.auth.signInWithPassword({ email: friend.email, password });
@@ -107,10 +109,12 @@ describe('a story that is not available', () => {
     await supabase.auth.signInWithPassword({ email: sharer.email, password });
     await renderScreen('en', routes, `/story/${hiddenId}`);
     expect(await screen.findByTestId('story-title', {}, { timeout: 8000 })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Book options' }));
     expect(screen.queryByText('Share with a friend')).toBeNull();
     screen.unmount();
     await renderScreen('en', routes, `/story/${sharedId}`);
-    expect(await screen.findByText('Share with a friend', {}, { timeout: 8000 })).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Book options' }, { timeout: 8000 }));
+    expect(screen.getByText('Share with a friend')).toBeOnTheScreen();
   });
 });
 

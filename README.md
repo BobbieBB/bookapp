@@ -107,12 +107,12 @@ Before launch:
   until the migration is in. Older builds don't call it.
 - **Discover for books:** apply `20261118000000_books_being_read.sql` **before** shipping a build with "Books | Fanfiction":
   the new build calls `books_being_read()`, and the Books list shows an error until the migration is in.
-- **Locked fics:** apply `20261229000000_locked_fics.sql` **before** shipping a build that asks "Is this fic only for logged-in
+- **Locked fics:** apply `20261231200200_locked_fics.sql` **before** shipping a build that asks "Is this fic only for logged-in
   AO3 users?": the new build reads `is_locked`, so the library and story pages fail until it is in. Older builds keep
   working, except that adding a locked fic someone else already added shows an error.
-- **Books without a chapter count:** apply `20261228010000_missing_chapter_counts.sql` **before** shipping a build with
+- **Books without a chapter count:** apply `20261231200100_missing_chapter_counts.sql` **before** shipping a build with
   "I don't know how many": until it is in, nothing is recorded and Moderation can't load the list.
-- **Parts on a book's page:** apply `20261227010000_book_parts_count.sql` **before** shipping a build that suggests "5 parts"
+- **Parts on a book's page:** apply `20261231200000_book_parts_count.sql` **before** shipping a build that suggests "5 parts"
   there: saving parts fails until it is in. Chapters, and older builds, work either way.
 - **Moderation notices:** apply `20261114000300_moderation_notices.sql` to the hosted database **before** shipping an app
   build that includes them: the app reads notifications through the new `my_notifications_v2`,
