@@ -164,7 +164,8 @@ describe('a play split into acts', () => {
     await open('en', id);
     expect(screen.getByText(count)).toBeOnTheScreen();
     expect(await screen.findByText(empty, {}, { timeout: 8000 })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText(wrong));
+    await fireEvent.press(screen.getByRole('button', { name: 'Book options' }));
+    await fireEvent.press(screen.getByRole('link', { name: wrong }));
     expect(screen.getByLabelText(field)).toBeOnTheScreen();
     await fireEvent.press(screen.getByText('Change'));
     expect(await screen.findByText(picker)).toBeOnTheScreen();
@@ -407,6 +408,12 @@ describe('a Want to read book added without its chapter count', () => {
 // "Wrong chapter count?" (docs/DECISIONS.md, "Moderation in v1"): a reader with the book in their library
 // can say the count is wrong; a moderator decides.
 describe('a wrong chapter count', () => {
+  // It sits in the book's menu, the "⋯" at the top right (PO, 1 Jan 2027).
+  async function menuItem(name: string, menu = 'Book options') {
+    await fireEvent.press(screen.getByRole('button', { name: menu }));
+    return screen.getByRole('link', { name });
+  }
+
   const requests = async (storyId: string) =>
     (await supabase.from('chapter_count_requests').select('proposed, status').eq('story_id', storyId).eq('requester_id', me).throwOnError()).data!;
 
@@ -418,7 +425,7 @@ describe('a wrong chapter count', () => {
 
   it('is offered on a counted book in your library', async () => {
     await open('en', bookId);
-    expect(screen.getByRole('link', { name: 'Wrong chapter count?' })).toBeOnTheScreen();
+    expect(await menuItem('Wrong chapter count?')).toBeOnTheScreen();
   });
 
   it('is not offered on a book that is not in your library, a fic, or a book without a count', async () => {
@@ -437,7 +444,7 @@ describe('a wrong chapter count', () => {
   it('checks the number before sending', async () => {
     const id = await ownBook('Validated');
     await open('en', id);
-    await fireEvent.press(screen.getByRole('link', { name: 'Wrong chapter count?' }));
+    await fireEvent.press(await menuItem('Wrong chapter count?'));
     await fireEvent.changeText(screen.getByLabelText('The right number of chapters'), '0');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('Enter the number of chapters (1 to 5000).')).toBeOnTheScreen();
@@ -447,16 +454,16 @@ describe('a wrong chapter count', () => {
   it('can be cancelled', async () => {
     const id = await ownBook('Cancelled');
     await open('en', id);
-    await fireEvent.press(screen.getByRole('link', { name: 'Wrong chapter count?' }));
+    await fireEvent.press(await menuItem('Wrong chapter count?'));
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByLabelText('The right number of chapters')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Wrong chapter count?' })).toBeOnTheScreen();
+    expect(await menuItem('Wrong chapter count?')).toBeOnTheScreen();
   });
 
   it('sends the request, thanks the reader and hides the link', async () => {
     const id = await ownBook('Reported');
     await open('en', id);
-    await fireEvent.press(screen.getByRole('link', { name: 'Wrong chapter count?' }));
+    await fireEvent.press(await menuItem('Wrong chapter count?'));
     await fireEvent.changeText(screen.getByLabelText('The right number of chapters'), '12');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('Thanks — a moderator will check it', {}, { timeout: 8000 })).toBeOnTheScreen();
@@ -467,7 +474,7 @@ describe('a wrong chapter count', () => {
   it('in Bulgarian', async () => {
     const id = await ownBook('Reported BG');
     await open('bg', id);
-    await fireEvent.press(screen.getByRole('link', { name: 'Грешен брой глави?' }));
+    await fireEvent.press(await menuItem('Грешен брой глави?', 'Опции за книгата'));
     await fireEvent.changeText(screen.getByLabelText('Правилният брой глави'), '8');
     await fireEvent.press(screen.getByRole('button', { name: 'Изпрати' }));
     expect(await screen.findByText('Благодарим — модератор ще го провери', {}, { timeout: 8000 })).toBeOnTheScreen();
@@ -477,7 +484,7 @@ describe('a wrong chapter count', () => {
     const id = await ownBook('Twice');
     await supabase.from('chapter_count_requests').insert({ story_id: id, proposed: 11 }).throwOnError();
     await open('en', id);
-    await fireEvent.press(screen.getByRole('link', { name: 'Wrong chapter count?' }));
+    await fireEvent.press(await menuItem('Wrong chapter count?'));
     await fireEvent.changeText(screen.getByLabelText('The right number of chapters'), '12');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('You already asked about this book', {}, { timeout: 8000 })).toBeOnTheScreen();
@@ -487,7 +494,7 @@ describe('a wrong chapter count', () => {
   it('does not send the count the book already has', async () => {
     const id = await ownBook('Same');
     await open('en', id);
-    await fireEvent.press(screen.getByRole('link', { name: 'Wrong chapter count?' }));
+    await fireEvent.press(await menuItem('Wrong chapter count?'));
     await fireEvent.changeText(screen.getByLabelText('The right number of chapters'), '10');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('That’s already the count')).toBeOnTheScreen();
@@ -497,7 +504,7 @@ describe('a wrong chapter count', () => {
   it('in Bulgarian, the same count is named too', async () => {
     const id = await ownBook('Same BG');
     await open('bg', id);
-    await fireEvent.press(screen.getByRole('link', { name: 'Грешен брой глави?' }));
+    await fireEvent.press(await menuItem('Грешен брой глави?', 'Опции за книгата'));
     await fireEvent.changeText(screen.getByLabelText('Правилният брой глави'), '10');
     await fireEvent.press(screen.getByRole('button', { name: 'Изпрати' }));
     expect(await screen.findByText('Това вече е броят')).toBeOnTheScreen();
@@ -507,7 +514,7 @@ describe('a wrong chapter count', () => {
     const id = await ownBook('Left');
     await open('en', id);
     await supabase.from('library_entries').delete().eq('story_id', id).eq('user_id', me).throwOnError();
-    await fireEvent.press(screen.getByRole('link', { name: 'Wrong chapter count?' }));
+    await fireEvent.press(await menuItem('Wrong chapter count?'));
     await fireEvent.changeText(screen.getByLabelText('The right number of chapters'), '12');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('We couldn’t send that. Please try again.', {}, { timeout: 8000 })).toBeOnTheScreen();

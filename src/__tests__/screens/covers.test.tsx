@@ -10,6 +10,13 @@ import { uploadCover } from '../../lib/covers';
 import { addToLibrary, createManualBook } from '../../lib/stories';
 import { supabase } from '../../lib/supabase';
 
+// Your own cover is in the book's menu, the "⋯" at the top right (PO, 1 Jan 2027).
+async function coverItem(name: string, menu = 'Book options') {
+  await fireEvent.press(await screen.findByRole('button', { name: menu }, { timeout: 8000 }));
+  // The label follows your cover, which loads a moment after the page.
+  return screen.findByRole('button', { name }, { timeout: 8000 });
+}
+
 // Private custom covers on the story page (docs/DECISIONS.md, "Custom covers"). The photo library is
 // a native module, so the picker is the one stand-in; upload and storage are real (local Supabase).
 jest.mock('expo-image-picker', () => ({
@@ -51,14 +58,14 @@ it('explains why the cover is private before you pick, then offers to change it'
   mockSaved = PNG_BASE64;
   pick.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///cover.png', mimeType: 'image/png' }] });
   await renderScreen('en', { 'story/[id]': StoryScreen }, `/story/${mineId}`);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Use my own cover' }, { timeout: 8000 }));
+  await fireEvent.press(await coverItem('Use my own cover'));
   expect(
     screen.getByText(
       'A cover just for you. Only you will see this cover. We never share it or show it to other readers, because the art belongs to the person who made it.',
     ),
   ).toBeOnTheScreen();
   await fireEvent.press(screen.getByText('Choose an image'));
-  expect(await screen.findByRole('button', { name: 'Change my cover' }, { timeout: 8000 })).toBeOnTheScreen();
+  expect(await coverItem('Change my cover')).toBeOnTheScreen();
   expect(screen.queryByText('Only you see this cover.')).toBeNull(); // no permanent note under the cover
   expect(screen.queryByText('We couldn’t save your cover. Please try again.')).toBeNull();
   const { data } = await supabase.from('custom_covers').select('path').eq('story_id', mineId).single().throwOnError();
@@ -67,11 +74,11 @@ it('explains why the cover is private before you pick, then offers to change it'
 
 it('"Change my cover" reminds you it is private and lets you go back to the usual cover', async () => {
   await renderScreen('en', { 'story/[id]': StoryScreen }, `/story/${mineId}`);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Change my cover' }, { timeout: 8000 }));
+  await fireEvent.press(await coverItem('Change my cover'));
   expect(screen.getByText('Only you see this cover.')).toBeOnTheScreen();
   expect(screen.getByText('Choose another image')).toBeOnTheScreen();
   await fireEvent.press(screen.getByText('Remove my cover'));
-  expect(await screen.findByRole('button', { name: 'Use my own cover' }, { timeout: 8000 })).toBeOnTheScreen();
+  expect(await coverItem('Use my own cover')).toBeOnTheScreen();
   const { data } = await supabase.from('custom_covers').select('path').eq('story_id', mineId).maybeSingle().throwOnError();
   expect(data).toBeNull();
 });
@@ -83,7 +90,7 @@ it('while a cover is being changed, "Remove my cover" cannot be tapped too', asy
   let release: (v: { canceled: true }) => void = () => undefined;
   pick.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
   await renderScreen('en', { 'story/[id]': StoryScreen }, `/story/${busyId}`);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Change my cover' }, { timeout: 8000 }));
+  await fireEvent.press(await coverItem('Change my cover'));
   expect(screen.getByRole('button', { name: 'Remove my cover' })).toBeEnabled();
   const choosing = fireEvent.press(screen.getByText('Choose another image')); // settles when the picker does
   expect(await screen.findByRole('button', { name: 'Remove my cover' })).toBeDisabled();
@@ -95,7 +102,7 @@ it('an image still too big after resizing gets a clear message', async () => {
   mockSaved = 'A'.repeat(7 * 1024 * 1024); // ~5.25 MB once decoded
   pick.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///huge.jpg', mimeType: 'image/jpeg' }] });
   await renderScreen('en', { 'story/[id]': StoryScreen }, `/story/${mineId}`);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Use my own cover' }, { timeout: 8000 }));
+  await fireEvent.press(await coverItem('Use my own cover'));
   await fireEvent.press(screen.getByText('Choose an image'));
   expect(await screen.findByText('That image is too big. Try a smaller one.', {}, { timeout: 8000 })).toBeOnTheScreen();
 });
@@ -103,7 +110,7 @@ it('an image still too big after resizing gets a clear message', async () => {
 it('cancelling the picker changes nothing', async () => {
   pick.mockResolvedValueOnce({ canceled: true, assets: null });
   await renderScreen('en', { 'story/[id]': StoryScreen }, `/story/${mineId}`);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Use my own cover' }, { timeout: 8000 }));
+  await fireEvent.press(await coverItem('Use my own cover'));
   await fireEvent.press(screen.getByText('Choose an image'));
   expect(screen.queryByRole('button', { name: 'Change my cover' })).toBeNull();
 });
@@ -116,7 +123,7 @@ it('only for stories in your library', async () => {
 
 it('in Bulgarian', async () => {
   await renderScreen('bg', { 'story/[id]': StoryScreen }, `/story/${mineId}`);
-  expect(await screen.findByRole('button', { name: 'Моя собствена корица' }, { timeout: 8000 })).toBeOnTheScreen();
+  expect(await coverItem('Моя собствена корица', 'Опции за книгата')).toBeOnTheScreen();
 });
 
 describe('in your Home and Library rows', () => {
