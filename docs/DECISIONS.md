@@ -992,3 +992,11 @@ Built on Friends (#172).
 The want_to_read shelf is called **TBR** in both languages: the word booktok and fic readers use. Where a reader picks a
 status for a new book it says "TBR (to be read)" / "TBR (за четене)", so newcomers learn it once. Goodreads texts keep
 Goodreads' own shelf name ("Want to Read"), since that's what readers see there.
+
+## One menu for the book (PO, 1 Jan 2027)
+
+The story page had grown long. "Share with a friend", your own cover (the pencil on the cover) and "Wrong chapter
+count?" now sit in one menu: the "⋯" at the top right of the title ("Book options" → "This book" / "This fic").
+What stays on the page: cover, title, author, source credit, chapter count, other readers. A reading group's page
+shows its members with inviting right under them, then the latest three rooms you reached with "All (N)" for the
+rest, like the story page.

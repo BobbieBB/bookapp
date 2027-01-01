@@ -2,10 +2,10 @@
 // group's chapter rooms you have reached. An invited friend accepts here; someone with the link joins here.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { RoomRow, unlockedChapters, useEnterRoom } from '@/components/StoryRooms';
+import { ROOMS_ON_STORY_PAGE, RoomRow, unlockedChapters, useEnterRoom } from '@/components/StoryRooms';
 import { Button, Card, ErrorText, T } from '@/components/ui';
 import { useT } from '@/i18n';
 import { myFriends, readerName } from '@/lib/friends';
@@ -118,6 +118,9 @@ function MemberView({ g, version, onChanged, label }: { g: GroupInfo; version: n
   const [failed, setFailed] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  // Like the story page: the latest rooms you reached, and "All (N)" for the rest (PO, 1 Jan 2027: not the whole list).
+  const [showAll, setShowAll] = useState(false);
+  const { fonts } = useTheme();
 
   async function invite(userId: string) {
     setFailed(null);
@@ -152,6 +155,7 @@ function MemberView({ g, version, onChanged, label }: { g: GroupInfo; version: n
   return (
     <>
       {dialog}
+      {/* Who's in it and inviting more, together at the top (PO, 1 Jan 2027: the invite sat at the very bottom). */}
       <Card>
         <T v="h2">{t('together.membersTitle', { count: g.size, limit: GROUP_LIMIT })}</T>
         {g.members.map((p) => (
@@ -160,22 +164,7 @@ function MemberView({ g, version, onChanged, label }: { g: GroupInfo; version: n
         {g.invited.map((p) => (
           <T key={p.id} v="muted">{t('together.invitedPerson', { name: readerName(p) })}</T>
         ))}
-      </Card>
-
-      <View style={{ gap: space.s }} testID="group-rooms">
-        <T v="h2">{t('together.rooms')}</T>
-        {!list ? <ActivityIndicator color={c.signal} /> : null}
-        {list && open.length === 0 && !epilogue ? <T v="muted">{t('together.noRooms')}</T> : null}
-        {open.map((room) => (
-          <RoomRow key={room.section_number} room={room} label={label} onEnter={() => enter(room)} />
-        ))}
-        {epilogue ? <RoomRow room={epilogue} label={label} onEnter={() => enter(epilogue)} /> : null}
-      </View>
-
-      <Card>
-        <T v="h2">{t('together.inviteMore')}</T>
         {full ? <T v="muted">{t('together.full')}</T> : null}
-        {!full && candidates.length === 0 ? <T v="muted">{t('together.noFriends')}</T> : null}
         {!full
           ? candidates.map((f) => (
               <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
@@ -184,10 +173,29 @@ function MemberView({ g, version, onChanged, label }: { g: GroupInfo; version: n
               </View>
             ))
           : null}
-        {!full ? <Button title={t('together.shareLink')} onPress={() => void shareLink()} /> : null}
+        {!full ? <Button variant="secondary" title={t('together.shareLink')} onPress={() => void shareLink()} /> : null}
         {note ? <T v="muted">{note}</T> : null}
         <ErrorText>{failed}</ErrorText>
       </Card>
+
+      <View style={{ gap: space.s }} testID="group-rooms">
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+          <T v="overline">{t('together.rooms')}</T>
+          {open.length > ROOMS_ON_STORY_PAGE ? (
+            <Pressable accessibilityRole="button" onPress={() => setShowAll((v) => !v)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: c.ink }}>
+                {showAll ? t('together.fewer') : `${t('story.allRooms', { count: open.length })} ›`}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+        {!list ? <ActivityIndicator color={c.signal} /> : null}
+        {list && open.length === 0 && !epilogue ? <T v="muted">{t('together.noRooms')}</T> : null}
+        {(showAll ? open : open.slice(0, ROOMS_ON_STORY_PAGE)).map((room) => (
+          <RoomRow key={room.section_number} room={room} label={label} onEnter={() => enter(room)} />
+        ))}
+        {epilogue ? <RoomRow room={epilogue} label={label} onEnter={() => enter(epilogue)} /> : null}
+      </View>
 
       {confirmLeave ? (
         <Button variant="secondary" title={t('together.leaveConfirm')} onPress={() => void leave()} />

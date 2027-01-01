@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ChapterSuggestions } from '@/components/ChapterSuggestions';
@@ -11,7 +11,7 @@ import { Journal } from '@/components/Journal';
 import { Readings } from '@/components/Readings';
 import { ReadTogether } from '@/components/ReadTogether';
 import { StoryRooms } from '@/components/StoryRooms';
-import { CoverActions, CoverEditButton, useCustomCover } from '@/components/CustomCover';
+import { CoverActions, useCustomCover } from '@/components/CustomCover';
 import { StoryCover } from '@/components/StoryCover';
 import { useExplicitGate } from '@/components/ExplicitDialog';
 import { ChoiceList, NumberWheel, Sheet } from '@/components/Sheet';
@@ -209,15 +209,50 @@ function useWrongChapterCount(storyId: string, current: number | null) {
 
 type WrongChapterCount = ReturnType<typeof useWrongChapterCount>;
 
-function WrongChapterCountLink({ wrong }: { wrong: WrongChapterCount }) {
+type MenuItem = { key: string; label: string; icon: ComponentProps<typeof Feather>['name']; role?: 'button' | 'link'; onPress: () => void };
+
+/** The "⋯" at the top right of a book's page: share, your own cover, a wrong chapter count. */
+function BookMenuButton({ onPress }: { onPress: () => void }) {
+  const { c } = useTheme();
+  const t = useT();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('story.menu')}
+      onPress={onPress}
+      hitSlop={8}
+      style={{ width: 44, height: 44, marginTop: -space.s, marginRight: -space.s, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Feather name="more-horizontal" size={24} color={c.ink} />
+    </Pressable>
+  );
+}
+
+function BookMenu({ open, onClose, items, fic }: { open: boolean; onClose: () => void; items: (MenuItem | null)[]; fic: boolean }) {
   const { c, fonts } = useTheme();
   const t = useT();
-  if (wrong.sent) return <T v="muted">{t('moderation.wrongCountThanks')}</T>;
-  if (wrong.open) return null;
+  const shown = items.filter((i): i is MenuItem => i !== null);
   return (
-    <Pressable accessibilityRole="link" onPress={wrong.show} style={{ minHeight: 44, justifyContent: 'center' }}>
-      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: c.ink, textDecorationLine: 'underline' }}>{t('moderation.wrongCount')}</Text>
-    </Pressable>
+    <Sheet open={open} title={t(fic ? 'story.menuTitleFic' : 'story.menuTitle')} onClose={onClose}>
+      <View>
+        {shown.map((item) => (
+          <Pressable
+            key={item.key}
+            accessibilityRole={item.role ?? 'button'}
+            accessibilityLabel={item.label}
+            onPress={() => {
+              onClose();
+              item.onPress();
+            }}
+            style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.m, borderBottomWidth: 1, borderBottomColor: c.hairline }}
+          >
+            <Feather name={item.icon} size={20} color={c.muted} />
+            <Text style={{ fontFamily: fonts.body, fontSize: 17, color: c.ink }}>{item.label}</Text>
+          </Pressable>
+        ))}
+        {shown.length === 0 ? <T v="muted">{t('story.menuEmpty')}</T> : null}
+      </View>
+    </Sheet>
   );
 }
 
@@ -273,6 +308,8 @@ function StoryBody({
 
   const myCover = useCustomCover(story.id, loaded !== null);
   const [coverOpen, setCoverOpen] = useState(false);
+  // Everything about the book itself sits in one menu at the top right (PO, 1 Jan 2027: the page had grown long).
+  const [menuOpen, setMenuOpen] = useState(false);
   const isFic = story.kind === 'fanfic';
   const count = chapterCount(story);
   const wrongCount = useWrongChapterCount(story.id, story.total_sections);
@@ -331,7 +368,6 @@ function StoryBody({
         <View style={{ width: 96, gap: space.xs }}>
           <View>
             <StoryCover story={story} customUrl={myCover.url} width={96} />
-            {entry ? <CoverEditButton hasCover={!!myCover.url} onPress={() => setCoverOpen((o) => !o)} /> : null}
           </View>
         </View>
         <View style={{ flex: 1, gap: space.xs }}>
@@ -342,21 +378,29 @@ function StoryBody({
           {story.source === 'biblioman' && story.source_id ? <BibliomanCredit id={story.source_id} /> : null}
           {story.has_chapters && count ? <T v="muted">{t('common.chapters', { count })}</T> : null}
           <OtherReaders others={others} inLibrary={!!entry} />
-          {entry && story.kind === 'book' && story.has_chapters && story.total_sections !== null ? <WrongChapterCountLink wrong={wrongCount} /> : null}
-          {/* One story, never the library or how far you've read (PO, 16 Nov 2026). Not for a hidden story: its
-              link would open for nobody else. */}
-          {/* Lined up with the title, like "Wrong chapter count?" (PO, 20 Nov: it sat off to the right). */}
-          {story.is_hidden ? null : (
-            <View style={{ alignSelf: 'flex-start' }}>
-              <Button
-                variant="link"
-                title={t('story.share')}
-                onPress={() => shareStory(story, t).catch(() => setError(t('story.shareFailed')))}
-              />
-            </View>
-          )}
+          {wrongCount.sent ? <T v="muted">{t('moderation.wrongCountThanks')}</T> : null}
         </View>
+        <BookMenuButton onPress={() => setMenuOpen(true)} />
       </View>
+
+      <BookMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        fic={isFic}
+        items={[
+          // One story, never the library or how far you've read (PO, 16 Nov 2026). Not for a hidden story: its
+          // link would open for nobody else.
+          story.is_hidden
+            ? null
+            : { key: 'share', label: t('story.share'), icon: 'share' as const, onPress: () => shareStory(story, t).catch(() => setError(t('story.shareFailed'))) },
+          entry
+            ? { key: 'cover', label: myCover.url ? t('covers.change') : t('covers.use'), icon: 'image' as const, onPress: () => setCoverOpen(true) }
+            : null,
+          entry && story.kind === 'book' && story.has_chapters && story.total_sections !== null && !wrongCount.sent && !wrongCount.open
+            ? { key: 'count', label: t('moderation.wrongCount'), icon: 'hash' as const, role: 'link' as const, onPress: wrongCount.show }
+            : null,
+        ]}
+      />
 
       {entry ? <WrongChapterCountForm wrong={wrongCount} /> : null}
 
