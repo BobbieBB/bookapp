@@ -1,12 +1,13 @@
-import { screen, within } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 
 import YearScreen, { defaultYear, groupDigits, shareMessage, yearImageOf } from '../../../app/year';
 import { bannerYear } from '../../components/YearBanner';
+import { failRequests } from '../../../test/network';
 import { renderScreen } from '../../../test/router';
 import { translate } from '../../i18n';
 import { createBook, addToLibrary } from '../../lib/stories';
 import { supabase } from '../../lib/supabase';
-import { goalProgress, summarise, type YearReading, type YearStory } from '../../lib/yearInReading';
+import { goalProgress, saveReadingGoal, summarise, type YearReading, type YearStory } from '../../lib/yearInReading';
 
 // The year in reading (docs/DECISIONS.md, "Year in reading"). Invented books only.
 const password = 'test-password-1234';
@@ -36,6 +37,25 @@ describe('the screen', () => {
     expect(card.getByText('An Invented Long Book · 812 pages')).toBeOnTheScreen();
     expect(screen.getByText('Share')).toBeOnTheScreen();
   });
+
+  // A goal that didn't load looked like "no goal", and Save goals then deleted it (found 29 Dec 2026).
+  it('goals that can’t be loaded are not shown as empty, and can’t be saved over', async () => {
+    const year = new Date().getFullYear();
+    const { data } = await supabase.auth.getUser();
+    await saveReadingGoal(data.user!.id, year, { books: 24, fics: null });
+    const online = failRequests((url, method) => method === 'GET' && url.includes('/rest/v1/reading_goals'));
+    try {
+      await renderScreen('en', { year: YearScreen }, `/year?year=${year}`);
+      expect(await screen.findByText('Couldn’t load your goals.', {}, { timeout: 15000 })).toBeOnTheScreen();
+      expect(screen.getByText('1 story finished')).toBeOnTheScreen(); // the year itself still shows
+      expect(screen.queryByText('Save goals')).toBeNull();
+    } finally {
+      online();
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByDisplayValue('24', {}, { timeout: 8000 })).toBeOnTheScreen();
+    expect(screen.queryByText('Couldn’t load your goals.')).toBeNull();
+  }, 40000);
 });
 
 const story = (id: string, kind: 'book' | 'fanfic', extra: Partial<YearStory> = {}): YearStory => ({

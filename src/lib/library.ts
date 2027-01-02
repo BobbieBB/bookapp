@@ -19,7 +19,8 @@ const SELECT = `
 export function useMyLibrary(userId: string | undefined, status?: LibraryStatus) {
   const [entries, setEntries] = useState<LibraryEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  // What went wrong, for the screen to say in words: never the raw error.
+  const [error, setError] = useState<'load' | 'order' | null>(null);
 
   const load = useCallback(async () => {
     if (!userId) {
@@ -35,9 +36,13 @@ export function useMyLibrary(userId: string | undefined, status?: LibraryStatus)
     let query = supabase.from('library_entries').select(SELECT).eq('user_id', userId);
     if (status) query = query.eq('status', status);
     const { data, error } = await query.order('updated_at', { ascending: false });
-    setError(error ? error.message : '');
-    const rows = (data as unknown as LibraryEntry[] | null) ?? [];
-    setEntries(rows.filter((e) => e.story)); // belt and braces
+    if (error) {
+      setError('load'); // what is already on screen stays: a lost connection is not an empty library
+    } else {
+      setError((was) => (was === 'load' ? null : was)); // an order that wasn't saved is still worth saying
+      const rows = (data as unknown as LibraryEntry[] | null) ?? [];
+      setEntries(rows.filter((e) => e.story)); // belt and braces
+    }
     setLoading(false);
   }, [userId, status]);
 
@@ -53,11 +58,12 @@ export function useMyLibrary(userId: string | undefined, status?: LibraryStatus)
    */
   const saveOrder = useCallback(
     async (storyIds: string[]) => {
+      setError(null);
       const place = new Map(storyIds.map((id, i) => [id, i + 1]));
       setEntries((now) => now.map((e) => (place.has(e.story_id) ? { ...e, position: place.get(e.story_id) } : e)));
       const { error } = await supabase.rpc('set_library_order', { p_story_ids: storyIds });
       if (error) {
-        setError(error.message);
+        setError('order');
         load();
       }
     },

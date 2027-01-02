@@ -952,6 +952,14 @@ Changes the same day (PO): one **Share** button instead of two (the image where 
 
 Fix (27 Dec 2026, PO's test on Facebook): sharing the year on the web shares the **image alone**. With the text and its link alongside, Facebook made a link preview ("LIVAMI.APP Livami") instead of posting the picture, and Stories weren't offered. The image says livami.app itself. livami.app and its shared-story page now have a link preview (Open Graph: title, description, `site/og.png` 1200×630), so a pasted link shows the Livami card instead of a bare title.
 
+## When something can't be loaded, say so (29 Dec 2026)
+
+Found while checking the whole app. A failed load must never look like "you have nothing":
+- **Reading goals:** goals that didn't load showed as an empty form, and "Save goals" then deleted the saved goal. Now the year still shows, with "Couldn't load your goals" and "Try again" in place of the form.
+- **Library and Home:** offline they said "No books here yet" and "Nothing on the go yet" with the raw error. Now they say the library couldn't be loaded, with "Try again"; books already on screen stay.
+- **Unknown addresses** get our own page in the reader's language (`app/+not-found.tsx`) instead of Expo Router's, and the web version no longer lists every screen at `/_sitemap`.
+- **Search results** show the edition (year, publisher, pages) on a line of its own: after the author it was cut off on phones, so readers couldn't see which edition they were adding. The same title by the same author is still listed once.
+
 ## Friends (PO, 29 Dec 2026)
 
 "Friends like in Goodreads." Mutual: one reader asks, the other accepts (Accept / Decline); either can unfriend, and

@@ -10,6 +10,9 @@ export const en = {
   'common.profile': 'Profile',
   'common.name': 'Name',
   'common.tryAgain': 'Try again',
+  'common.notFoundTitle': 'We couldn’t find this page',
+  'common.notFoundHint': 'The link may be old or mistyped.',
+  'common.toApp': 'Go to Livami',
   'common.clear': 'Clear',
 } as const satisfies Messages;
 
@@ -23,5 +26,8 @@ export const bg: Translation<typeof en> = {
   'common.profile': 'Профил',
   'common.name': 'Име',
   'common.tryAgain': 'Опитай пак',
+  'common.notFoundTitle': 'Не намерихме тази страница',
+  'common.notFoundHint': 'Линкът може да е стар или да има грешка в него.',
+  'common.toApp': 'Към Livami',
   'common.clear': 'Изчисти',
 };

@@ -384,15 +384,17 @@ function SmallCover({ title, author, url, id }: { title: string; author: string;
 function BookRow({ book, onPick }: { book: BookResult; onPick: (b: BookResult) => void }) {
   const theme = useTheme();
   const t = useT();
+  const edition = [book.year, book.publisher, book.pages ? t('add.pages', { count: book.pages }) : null].filter(Boolean).join(' · ');
 
   return (
     <View style={[theme.card, { padding: 10, flexDirection: 'row', alignItems: 'center', gap: space.m }]}>
       <SmallCover title={book.title} author={book.author} url={book.coverUrl} id={book.key} />
       <View style={{ flex: 1, gap: 2 }}>
         <T v="h2" style={{ fontSize: 16 }} numberOfLines={2}>{book.title}</T>
-        <T v="muted" numberOfLines={1}>
-          {[book.author, book.publisher, book.year, book.pages ? t('add.pages', { count: book.pages }) : null].filter(Boolean).join(' · ')}
-        </T>
+        <T v="muted" numberOfLines={1}>{book.author}</T>
+        {/* On its own line: after the author it was cut off, so readers couldn't see which edition it was. The year first,
+            so a long publisher can't hide it. */}
+        {edition ? <T v="muted" numberOfLines={2}>{edition}</T> : null}
       </View>
       {/* Sized by its label, never squeezed: "Добави" broke into two lines at a fixed width. */}
       <View style={{ flexShrink: 0 }}>

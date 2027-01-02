@@ -515,6 +515,26 @@ it('typing slowly asks Biblioman once, for the whole title; the other sources sh
   }
 });
 
+// After the author on one line, they were cut off on phones. (The same title by the same author is listed once: src/lib/sources.ts.)
+it('a found book says which edition it is: year, publisher and pages have a line of their own', async () => {
+  jest.useRealTimers();
+  const title = `Измислено издание ${run}`;
+  process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
+  const edition = (key: string, author: string, year: number, publisher: string) => ({ key, source: 'biblioman', title, author, year, pages: 300, coverUrl: null, publisher });
+  const invoke = async () => ({ data: { books: [edition('201', 'Някой Първи', 1998, 'Измислено издателство'), edition('202', 'Някой Втори', 2020, 'Друго издателство')] }, error: null });
+  const functions = jest.spyOn(supabase, 'functions', 'get').mockReturnValue({ invoke } as unknown as typeof supabase.functions);
+  try {
+    await open('en');
+    await fireEvent.changeText(await screen.findByLabelText('Search'), title);
+    expect(await screen.findByText('1998 · Измислено издателство · 300 pages', {}, { timeout: 15000 })).toBeOnTheScreen();
+    expect(screen.getByText('2020 · Друго издателство · 300 pages')).toBeOnTheScreen();
+    expect(screen.getByText('Някой Първи')).toBeOnTheScreen(); // the author alone
+  } finally {
+    functions.mockRestore();
+    process.env.EXPO_PUBLIC_BIBLIOMAN = 'off';
+  }
+}, 30000);
+
 it('a Biblioman edition already listed stays while the reader types the rest of its title', async () => {
   jest.useRealTimers();
   process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';

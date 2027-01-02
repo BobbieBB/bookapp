@@ -109,6 +109,7 @@ function friendly(message: string, t: ReturnType<typeof useT>) {
   if (/invalid login credentials/i.test(message)) return t('auth.errorBadCredentials');
   if (/already registered/i.test(message)) return t('auth.errorAlreadyRegistered');
   if (/email not confirmed/i.test(message)) return t('auth.errorNotConfirmed');
+  if (/network|fetch/i.test(message)) return t('auth.errorNetwork');
   if (/rate limit/i.test(message)) return t('auth.errorRateLimit');
   return message;
 }
