@@ -1007,3 +1007,16 @@ After importing, some books appeared twice. A second import started while one wa
 the screen and coming back) read the library before the first had added anything. Now only one import runs at a
 time in the app ("An import is already running"), and the library is read afresh before each book, so one added
 meanwhile (another device, a repeated row) is skipped as "already there".
+
+## Group chat (PO, 1 Jan 2027)
+
+A reading group also needs a place for everyday talk ("who's where", "Thursday?", "that cover!"), which the
+chapter rooms aren't for. Dropping the chapters for a club would bring spoilers back (members read at different
+speeds), so the chapters stay and each group gets one **💬 Group chat** at the top of its page, open to every member
+whatever chapter they're on, with the reminder "No spoilers here: plot talk goes in the chapter's discussion".
+
+It's a discussion of kind `club` (one per story) whose comments always carry a group's id: only that group's members
+read or write them, and a `club` comment without a group is refused (no public chat). New comments notify the other
+members like any group comment ("…wrote in your reading group · <book> · The group chat"). An option for clubs that
+read at the same pace ("all chapters open in the group") is possible later. Migrations
+`20270101000000_group_chat_kind.sql` (enum value) and `20270101000100_group_chat.sql`.

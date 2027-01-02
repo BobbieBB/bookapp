@@ -3,7 +3,7 @@
 // Realtime's RLS); this module only loads and saves.
 import { supabase } from './supabase';
 
-export type RoomKind = 'chapter' | 'epilogue';
+export type RoomKind = 'chapter' | 'epilogue' | 'club';
 export const REACTIONS = ['❤️', '😭', '😱', '😂', '🔥', '👀'] as const;
 export type Emoji = (typeof REACTIONS)[number];
 

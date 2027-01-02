@@ -14,6 +14,8 @@ import {
   GROUP_LIMIT,
   groupInfo,
   groupLink,
+  groupChatCount,
+  groupChatPath,
   groupRooms,
   groupToken,
   inviteToGroup,
@@ -107,6 +109,7 @@ function MemberView({ g, version, onChanged, label }: { g: GroupInfo; version: n
   const t = useT();
   const { c } = useTheme();
   const rooms = useLookup(`group-rooms-${g.id}-${version}`, () => groupRooms(g.id));
+  const chat = useLookup(`group-chat-${g.id}-${version}`, () => groupChatCount(g.id));
   const list = rooms.data ?? rooms.previous;
   const open = list ? unlockedChapters(list) : [];
   const epilogue = list?.find((r) => r.kind === 'epilogue' && r.unlocked);
@@ -177,6 +180,25 @@ function MemberView({ g, version, onChanged, label }: { g: GroupInfo; version: n
         {note ? <T v="muted">{note}</T> : null}
         <ErrorText>{failed}</ErrorText>
       </Card>
+
+      {/* Everyday talk for the whole group, whatever chapter each is on (PO, 1 Jan 2027). */}
+      <Pressable
+        testID="group-chat"
+        accessibilityRole="link"
+        accessibilityLabel={t('together.chatTitle')}
+        onPress={() => router.push(groupChatPath(g.story.id, g.id) as never)}
+      >
+        <Card tone="mine">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="h2">{t('together.chatTitle')}</T>
+              <T v="muted">{t('together.chatRowHint')}</T>
+            </View>
+            {chat.data ? <T v="label">{t('story.comments', { count: chat.data })}</T> : null}
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 20, color: c.ink }}>›</Text>
+          </View>
+        </Card>
+      </Pressable>
 
       <View style={{ gap: space.s }} testID="group-rooms">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>

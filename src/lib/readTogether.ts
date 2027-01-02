@@ -93,3 +93,13 @@ export async function leaveGroup(groupId: string): Promise<void> {
 /** The group's room for a chapter (or The Epilogue). */
 export const groupRoomPath = (storyId: string, room: Pick<Room, 'kind' | 'section_number'>, groupId: string) =>
   `/room/${storyId}/${room.kind === 'epilogue' ? 'epilogue' : room.section_number}?group=${groupId}`;
+
+/** How many comments the group's chat has (members only). */
+export async function groupChatCount(groupId: string): Promise<number> {
+  const { data, error } = await supabase.rpc('group_chat_count', { p_group: groupId });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
+/** The group's chat: open to every member whatever chapter they're on. */
+export const groupChatPath = (storyId: string, groupId: string) => `/room/${storyId}/club?group=${groupId}`;

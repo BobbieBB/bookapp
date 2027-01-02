@@ -48,5 +48,6 @@ it('a friend is invited, accepts, and sees the group’s rooms', async () => {
   await fireEvent.press(screen.getByText('Accept'));
   const rooms = within(await screen.findByTestId('group-rooms', {}, { timeout: 8000 }));
   expect(await rooms.findByText('Chapters open here as you reach them.', {}, { timeout: 8000 })).toBeOnTheScreen();
+  expect(screen.getByTestId('group-chat')).toBeOnTheScreen(); // the chat is there from chapter 0
   await waitFor(async () => expect((await myGroups(book.id))[0]?.relation).toBe('member'), { timeout: 8000 });
 });
