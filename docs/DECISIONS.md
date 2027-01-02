@@ -1047,3 +1047,12 @@ read or write them, and a `club` comment without a group is refused (no public c
 members like any group comment ("…wrote in your reading group · <book> · The group chat"). An option for clubs that
 read at the same pace ("all chapters open in the group") is possible later. Migrations
 `20270101000000_group_chat_kind.sql` (enum value) and `20270101000100_group_chat.sql`.
+
+## Chapter-count notices (PO, 2 Jan 2027)
+
+When a reader says they don't know a book's chapter count ("The Livami team will look for the count"), the admins
+are told at once: a notification and a push, "A book needs its chapter count: <title>", opening Moderation (once per
+book while it waits; never who asked). When the count is set, by an admin or a reader who knows, everyone who asked
+and still has the book is told: "The chapter count for <title> is in. Its discussions are open 🎉", opening the book
+(not whoever set it). The daily moderation e-mail keeps its list too. Migrations
+`20270102000000_count_notice_types.sql` (enum values) and `20270102000100_count_notices.sql`.
