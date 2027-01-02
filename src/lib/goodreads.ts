@@ -222,24 +222,38 @@ async function importReadings(storyId: string, read: { on: string | null; times:
  * One book after another into the reader's library. searchBooks leaves Biblioman out: hundreds of titles would use up
  * the shared request budget that readers searching by hand need.
  */
-export async function importGoodreads(userId: string, books: GoodreadsBook[], options: ImportOptions = {}): Promise<ImportResult> {
-  const { onProgress, shouldStop, pauseMs = 400, search = (q: string) => searchBooks(q) } = options;
-  const result: ImportResult = { added: [], already: [], notFound: [], failed: [], fics: [] };
-  // The reader's books, so one they already have (added by hand, or from another edition) isn't added twice.
-  const own = books.some((b) => !b.fanfic)
-    ? (
-        await supabase
-          .from('library_entries')
-          .select('story:stories!inner(title, author_name, kind)')
-          .eq('user_id', userId)
-          .eq('story.kind', 'book')
-          .throwOnError()
-      ).data
-    : [];
-  const mine = ((own ?? []) as unknown as { story: { title: string; author_name: string } }[]).map((r) => ({
+/** The reader's books as they are now, so one they already have (by hand, another edition, another import) isn't added twice. */
+async function ownBooks(userId: string): Promise<{ title: string; author: string }[]> {
+  const { data } = await supabase
+    .from('library_entries')
+    .select('story:stories!inner(title, author_name, kind)')
+    .eq('user_id', userId)
+    .eq('story.kind', 'book')
+    .throwOnError();
+  return ((data ?? []) as unknown as { story: { title: string; author_name: string } }[]).map((r) => ({
     title: r.story.title,
     author: r.story.author_name,
   }));
+}
+
+/** One import at a time in this app: a second one started meanwhile (double tap, leaving and coming back) would add
+ *  every book twice (PO, 2 Jan 2027: books appeared twice after importing). */
+let importing = false;
+export const isImporting = () => importing;
+
+export async function importGoodreads(userId: string, books: GoodreadsBook[], options: ImportOptions = {}): Promise<ImportResult> {
+  if (importing) throw new Error('an import is already running');
+  importing = true;
+  try {
+    return await importBooks(userId, books, options);
+  } finally {
+    importing = false;
+  }
+}
+
+async function importBooks(userId: string, books: GoodreadsBook[], options: ImportOptions): Promise<ImportResult> {
+  const { onProgress, shouldStop, pauseMs = 400, search = (q: string) => searchBooks(q) } = options;
+  const result: ImportResult = { added: [], already: [], notFound: [], failed: [], fics: [] };
   for (let i = 0; i < books.length; i++) {
     if (shouldStop?.()) break;
     const book = books[i];
@@ -248,6 +262,8 @@ export async function importGoodreads(userId: string, books: GoodreadsBook[], op
       onProgress?.(i + 1, books.length);
       continue;
     }
+    // Read afresh for every book: another import (on another device) may have added it meanwhile.
+    const mine = await ownBooks(userId);
     if (mine.some((m) => sameBook(m, book))) {
       result.already.push(book);
       onProgress?.(i + 1, books.length);
@@ -279,7 +295,6 @@ export async function importGoodreads(userId: string, books: GoodreadsBook[], op
           if (book.rating) await rateBook(story.id, book.rating);
           if (book.read) await importReadings(story.id, book.read);
           result.added.push(book);
-          mine.push({ title: story.title, author: story.author_name });
         }
       }
     } catch {
