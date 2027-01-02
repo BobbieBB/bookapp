@@ -176,7 +176,12 @@ function MemberView({ g, version, onChanged, label }: { g: GroupInfo; version: n
               </View>
             ))
           : null}
-        {!full ? <Button variant="secondary" title={t('together.shareLink')} onPress={() => void shareLink()} /> : null}
+        {/* The link's message names the fic, and the link opens nothing for those who haven't added it. */}
+        {g.story.is_locked ? (
+          <T v="muted">{t('together.locked')}</T>
+        ) : !full ? (
+          <Button variant="secondary" title={t('together.shareLink')} onPress={() => void shareLink()} />
+        ) : null}
         {note ? <T v="muted">{note}</T> : null}
         <ErrorText>{failed}</ErrorText>
       </Card>

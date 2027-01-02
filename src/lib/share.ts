@@ -56,6 +56,9 @@ export function shareStory(story: { id: string; title: string }, t: Translate) {
 /** The longest list put in one message: beyond this, messengers start to cut it. */
 export const LIST_SHARE_MAX = 100;
 
+/** Locked fics stay out of a shared list: their title is not for people off AO3, and the link would open for nobody. */
+export const shareable = <S extends { id: string; is_locked?: boolean }>(stories: S[]): S[] => stories.filter((s) => !s.is_locked);
+
 type ListStory = { id: string; kind: StoryKind; title: string; author_name: string; source_url: string | null };
 
 /**

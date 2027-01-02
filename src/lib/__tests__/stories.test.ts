@@ -1,5 +1,5 @@
 import type { BookResult } from '../sources';
-import { addToLibrary, createBook, createFic, findStory, type FicForm } from '../stories';
+import { addToLibrary, createBook, createFic, findStory, markedLocked, setFicLock, type FicForm } from '../stories';
 import { supabase } from '../supabase';
 
 // Real users in the local Supabase stack; e-mail confirmation is off there (supabase/config.toml).
@@ -102,5 +102,26 @@ describe('fics: one story per AO3 work', () => {
       .eq('user_id', me.user!.id)
       .single();
     expect(data?.status).toBe('want_to_read');
+  });
+
+  it('a locked one: the second reader finds it only by adding its link (issue #115)', async () => {
+    const link = `https://archiveofourown.org/works/${(Date.now() % 1e8) + 2e9}`;
+    const locked = { ...fic(), ao3Link: link, title: `Locked ${run}`, locked: true };
+    await signIn(alice);
+    const first = await createFic(locked);
+    await addToLibrary(first.id, 'currently_reading');
+    await supabase.auth.signOut();
+
+    await signIn(bob);
+    expect(await findStory({ ao3Link: link })).toBeNull();
+    await expect(addToLibrary(first.id, 'want_to_read')).rejects.toMatchObject({ code: '42501' });
+    const second = await createFic({ ...locked, title: 'Another name', locked: false }, 'finished');
+    expect(second).toMatchObject({ id: first.id, title: `Locked ${run}` });
+    expect(await findStory({ ao3Link: link })).toMatchObject({ id: first.id });
+    // Bob's mark is his own: taking it back leaves Alice's.
+    expect(await setFicLock(first.id, true)).toBe(true);
+    expect(await markedLocked(first.id)).toBe(true);
+    expect(await setFicLock(first.id, false)).toBe(true);
+    expect(await markedLocked(first.id)).toBe(false);
   });
 });

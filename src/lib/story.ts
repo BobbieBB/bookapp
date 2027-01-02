@@ -80,13 +80,15 @@ export type StoryDetails = Story &
     content_rating: string | null;
     warnings: string[];
     is_hidden: boolean; // only its creator and admins still see a hidden story
+    /** A moderator's decision about the lock; null while the readers' marks decide. */
+    lock_override?: boolean | null;
   };
 
 export type MyEntry = Pick<LibraryEntry, 'status' | 'is_favourite' | 'progress_section' | 'progress_page' | 'listened'>;
 
 const DETAILS =
   'id, kind, title, author_name, fandoms, ships, has_chapters, section_label, published_sections, total_sections, page_count, ' +
-  'status, source_url, source, source_id, language, cover_url, content_rating, warnings, completed_at, is_hidden';
+  'status, source_url, source, source_id, language, cover_url, content_rating, warnings, completed_at, is_hidden, is_locked, lock_override';
 
 /**
  * A story this reader can't see: hidden by its author or by moderators, deleted, or a link with no such story

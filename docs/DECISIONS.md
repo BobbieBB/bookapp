@@ -949,8 +949,18 @@ Merging two duplicates that both have readers (moving their progress and discuss
 
 Changes the same day (PO): one **Share** button instead of two (the image where the browser can share or save one, with the text alongside; otherwise the text, plus the screenshot hint in the apps); a short pink line between "My <year> in reading" and the count, on the card and the image; "Not now" on the Home banner hides it only until the app is opened again, so readers keep finding it (from 1 December to 31 January, like the yearly recaps of other apps).
 
-
 Fix (27 Dec 2026, PO's test on Facebook): sharing the year on the web shares the **image alone**. With the text and its link alongside, Facebook made a link preview ("LIVAMI.APP Livami") instead of posting the picture, and Stories weren't offered. The image says livami.app itself. livami.app and its shared-story page now have a link preview (Open Graph: title, description, `site/og.png` 1200×630), so a pasted link shows the Livami card instead of a bare title.
+
+## Locked fics: only for logged-in AO3 users (PO, 22 Nov 2026; built 28 Dec 2026, issue #115)
+
+Some authors lock a work on AO3 so it isn't seen outside it. Livami never asks AO3 (no scraping), so the reader says so when adding a fic: **Yes / No / Not sure**, No by default. "Not sure" counts as locked: safer for the author, and easy to change (Yoan, 28 Dec).
+- **One story, shared rooms.** Only readers who added a locked fic, and moderators, see its title, author and page. It is never in Discover, Livami search, "Did you mean…?", ship or fandom search, or counts. The database enforces it (`stories_read`), so it holds when `FICS_IN_DISCOVER` is turned on again.
+- **Getting in:** by adding the fic with its AO3 link (`join_locked_fic`). Pasting the link shows the usual empty form and doesn't say the fic is here. A story id is not enough. We can't check that the reader has an AO3 account.
+- **Marks:** each reader changes only their own, on the fic's page. It stays locked while anyone's mark remains. A mark outlives its reader's account and library entry, so leaving never exposes a fic.
+- **Moderators** can lock a fic, keep it visible, or go back to the readers' marks (story page → Moderator). Hide and removal requests stay as they are.
+- **Sharing:** no "Share with a friend" on a locked fic, and "Share this list" leaves it out.
+- **Friends and reading groups** (1 Jan 2027, proposed by Yoan, for the PO to confirm): a friend or group member sees a locked fic only after adding it themselves. A friend's page leaves it out. A group can read one, but has no link to share, and an invite shows only once the friend has added the fic: joining puts the story in the library, which would open it. The member who invites isn't told who has the fic, since libraries are private; the group's page says how it works.
+- **Limits:** fics added before this start visible until a reader marks them. A locked fic added without a link can't be matched, so a second reader gets their own copy.
 
 ## Friends (PO, 29 Dec 2026)
 

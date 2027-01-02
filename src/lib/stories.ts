@@ -122,9 +122,37 @@ export type FicForm = {
   chapters: number; // published chapters (= total when complete)
   rating: (typeof AO3_RATINGS)[number];
   warnings: string[];
+  /** Only for logged-in AO3 users, or the reader isn't sure: saved locked, so it is never visible in between. */
+  locked?: boolean;
 };
 
-export async function createFic(f: FicForm): Promise<Story> {
+/**
+ * A locked fic someone else added: its link puts it in the reader's library, and only then can they read it
+ * (docs/DECISIONS.md, "Locked fics"). Null when there is no such fic.
+ */
+async function joinLockedFic(link: string, status: LibraryStatus): Promise<Story | null> {
+  const { data, error } = await supabase.rpc('join_locked_fic', { p_link: link, p_status: status }).select(STORY_COLUMNS).single();
+  if (error?.code === 'P0002') return null; // not a locked fic: the caller reports why adding failed
+  if (error) throw error;
+  return data as unknown as Story;
+}
+
+/** The reader's own "only for logged-in AO3 users" mark. Returns whether the fic is locked now. */
+export async function setFicLock(storyId: string, locked: boolean): Promise<boolean> {
+  const { data, error } = await supabase.rpc('set_fic_lock', { p_story: storyId, p_locked: locked });
+  if (error) throw error;
+  return data as boolean;
+}
+
+/** Whether this reader marked the fic themselves (nobody sees anyone else's mark). */
+export async function markedLocked(storyId: string): Promise<boolean> {
+  const { data, error } = await supabase.from('fic_lock_marks').select('id').eq('story_id', storyId).maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
+/** `status`: the shelf it goes on if it turns out to be a locked fic someone else added. */
+export async function createFic(f: FicForm, status: LibraryStatus = 'want_to_read'): Promise<Story> {
   return insertStory(
     {
       kind: 'fanfic',
@@ -140,8 +168,9 @@ export async function createFic(f: FicForm): Promise<Story> {
       has_chapters: true,
       published_sections: f.chapters,
       total_sections: f.complete ? f.chapters : null,
+      ...(f.locked && { is_locked: true }),
     },
-    async () => (f.ao3Link ? findStory({ ao3Link: f.ao3Link }) : null),
+    async () => (f.ao3Link ? ((await findStory({ ao3Link: f.ao3Link })) ?? (await joinLockedFic(f.ao3Link, status))) : null),
   );
 }
 

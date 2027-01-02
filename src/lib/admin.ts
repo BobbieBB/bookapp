@@ -48,6 +48,12 @@ export async function deleteStory(storyId: string): Promise<void> {
   if (error) throw error;
 }
 
+/** A moderator's decision about a fic's lock: locked, visible, or null to go back to what readers marked. */
+export async function decideFicLock(storyId: string, locked: boolean | null): Promise<void> {
+  const { error } = await supabase.rpc('admin_set_fic_lock', { p_story: storyId, p_locked: locked });
+  if (error) throw error;
+}
+
 /** Hide a story from everyone but its readers' own libraries, or show it again. */
 export async function setStoryHidden(storyId: string, hidden: boolean): Promise<void> {
   const { error } = await supabase.from('stories').update({ is_hidden: hidden }).eq('id', storyId);

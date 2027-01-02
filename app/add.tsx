@@ -29,6 +29,7 @@ import {
   createFic,
   createManualBook,
   setFicLink,
+  setFicLock,
   findStory,
   type BookLanguage,
   type SplitKind,
@@ -184,8 +185,11 @@ async function finish(
   fandoms: string[] = [],
   listened = false,
   countUnknown = false,
+  locked = false,
 ) {
   await addToLibrary(story.id, status);
+  // Not best effort: a reader told the fic is locked must not leave it visible. Trying again is safe.
+  if (locked) await setFicLock(story.id, true);
   // Best effort: the book is added either way, and its page offers to ask again.
   if (countUnknown) await askForCount(story.id).catch(() => undefined);
   if (listened) {
@@ -603,6 +607,24 @@ function ShipNickname({ text, onUse }: { text: string; onUse: (ship: string) => 
   return <Button variant="link" title={t('add.useShip', { ship: data })} onPress={() => onUse(data)} />;
 }
 
+type LockAnswer = 'yes' | 'no' | 'unsure';
+
+/** "Is this fic only for logged-in AO3 users?" (issue #115). Livami never asks AO3, so the reader says. */
+function LockQuestion({ value, onChange }: { value: LockAnswer; onChange: (v: LockAnswer) => void }) {
+  const t = useT();
+  return (
+    <View style={{ gap: space.s, marginTop: space.m }}>
+      <T v="label">{t('add.lockQuestion')}</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+        <Chip label={t('add.lockYes')} active={value === 'yes'} onPress={() => onChange('yes')} />
+        <Chip label={t('add.lockNo')} active={value === 'no'} onPress={() => onChange('no')} />
+        <Chip label={t('add.lockUnsure')} active={value === 'unsure'} onPress={() => onChange('unsure')} />
+      </View>
+      <T v="muted">{t(value === 'no' ? 'add.lockHint' : 'add.lockOn')}</T>
+    </View>
+  );
+}
+
 /**
  * initial: a fic skipped by the Goodreads import (PO, 4 Dec 2026) comes here with its title, author and shelf filled
  * in; the reader still adds its AO3 link (or says there is none) and confirms the author's wishes, as for any fic.
@@ -621,6 +643,8 @@ function AddFic({ initial = {} }: { initial?: { title?: string; author?: string;
   const [warnings, setWarnings] = useState<string[]>([]);
   const [status, setStatus] = useState<LibraryStatus>(initial.status ?? 'currently_reading');
   const [listened, setListenedChoice] = useState(false);
+  const [lock, setLock] = useState<LockAnswer>('no');
+  const locked = lock !== 'no'; // not sure counts as locked: safer for the author, and it can be changed later
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const fields = useFieldErrors();
@@ -726,7 +750,7 @@ function AddFic({ initial = {} }: { initial?: { title?: string; author?: string;
           await addToLibrary(joining.id, status);
           await setFicLink(joining.id, canonical).catch(() => undefined);
         }
-        await finish(joining, status, 'fanfic', noLink ? 'manual' : 'ao3', undefined, joining.fandoms, listened);
+        await finish(joining, status, 'fanfic', noLink ? 'manual' : 'ao3', undefined, joining.fandoms, listened, false, locked);
       } catch (e) {
         setError(friendly(e, t));
         setBusy(false);
@@ -741,7 +765,7 @@ function AddFic({ initial = {} }: { initial?: { title?: string; author?: string;
     setError('');
     try {
       if (existing && !noLink) {
-        await finish(existing, status, 'fanfic', 'ao3', undefined, existing.fandoms, listened);
+        await finish(existing, status, 'fanfic', 'ao3', undefined, existing.fandoms, listened, false, locked);
         return;
       }
       const n = Number(chapters);
@@ -755,8 +779,9 @@ function AddFic({ initial = {} }: { initial?: { title?: string; author?: string;
         chapters: n,
         rating,
         warnings,
-      });
-      await finish(story, status, 'fanfic', noLink ? 'manual' : 'ao3', undefined, [fandom.trim()], listened);
+        locked,
+      }, status);
+      await finish(story, status, 'fanfic', noLink ? 'manual' : 'ao3', undefined, [fandom.trim()], listened, false, locked);
     } catch (e) {
       setError(friendly(e, t));
       setBusy(false);
@@ -852,6 +877,7 @@ function AddFic({ initial = {} }: { initial?: { title?: string; author?: string;
       {ready && (
         <>
           <StatusPicker value={status} onChange={setStatus} kind="fanfic" listened={listened} onListened={setListenedChoice} wip={joining ? joining.status === 'ongoing' : existing && !noLink ? existing.status === 'ongoing' : !complete} />
+          <LockQuestion value={lock} onChange={setLock} />
           {/* Some authors ask in their notes not to be listed on other sites (Goodreads, StoryGraph…). We never read
               AO3, so the reader, who is on the fic's page, confirms it before adding (PO, 27 Nov 2026). */}
           <Card tone="mine">

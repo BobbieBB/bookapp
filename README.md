@@ -107,6 +107,9 @@ Before launch:
   until the migration is in. Older builds don't call it.
 - **Discover for books:** apply `20261118000000_books_being_read.sql` **before** shipping a build with "Books | Fanfiction":
   the new build calls `books_being_read()`, and the Books list shows an error until the migration is in.
+- **Locked fics:** apply `20261231200200_locked_fics.sql` **before** shipping a build that asks "Is this fic only for logged-in
+  AO3 users?": the new build reads `is_locked`, so the library and story pages fail until it is in. Older builds keep
+  working, except that adding a locked fic someone else already added shows an error.
 - **Books without a chapter count:** apply `20261231200100_missing_chapter_counts.sql` **before** shipping a build with
   "I don't know how many": until it is in, nothing is recorded and Moderation can't load the list.
 - **Parts on a book's page:** apply `20261231200000_book_parts_count.sql` **before** shipping a build that suggests "5 parts"

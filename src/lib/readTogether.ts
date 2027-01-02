@@ -12,7 +12,7 @@ export type GroupInfo = {
   id: string;
   relation: 'member' | 'invited' | 'link';
   size: number;
-  story: { id: string; kind: StoryKind; title: string; author_name: string; cover_url: string | null; section_label: string | null };
+  story: { id: string; kind: StoryKind; title: string; author_name: string; cover_url: string | null; section_label: string | null; is_locked?: boolean };
   invited_by: { username: string; display_name: string | null } | null;
   members: GroupPerson[];
   invited: GroupPerson[];
