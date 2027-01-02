@@ -1001,6 +1001,13 @@ What stays on the page: cover, title, author, source credit, chapter count, othe
 shows its members with inviting right under them, then the latest three rooms you reached with "All (N)" for the
 rest, like the story page.
 
+## Goodreads import: no doubles (PO, 2 Jan 2027)
+
+After importing, some books appeared twice. A second import started while one was running (a double tap, or leaving
+the screen and coming back) read the library before the first had added anything. Now only one import runs at a
+time in the app ("An import is already running"), and the library is read afresh before each book, so one added
+meanwhile (another device, a repeated row) is skipped as "already there".
+
 ## Group chat (PO, 1 Jan 2027)
 
 A reading group also needs a place for everyday talk ("who's where", "Thursday?", "that cover!"), which the

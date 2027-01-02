@@ -105,3 +105,19 @@ it('does not double a book added by hand: joins the one on Livami, with its chap
   const { count } = await supabase.from('stories').select('id', { count: 'exact', head: true }).ilike('title', `Quiet Harbour ${run}%`);
   expect(count).toBe(1);
 });
+
+it('never runs two imports at once, and a book twice in one file is added once', async () => {
+  const twice: GoodreadsBook = { title: `Twice Told ${run}`, author: 'Rae Moss', isbn: null, shelf: 'read', rating: null };
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((r) => (release = r));
+  const search = async () => {
+    await gate;
+    return [result(twice.title, 'Rae Moss')];
+  };
+  const first = importGoodreads(me, [twice, { ...twice }], { search, pauseMs: 0 });
+  await expect(importGoodreads(me, [twice], { search, pauseMs: 0 })).rejects.toThrow('already running');
+  release();
+  const done = await first;
+  expect(done.added).toHaveLength(1);
+  expect(done.already).toHaveLength(1);
+});

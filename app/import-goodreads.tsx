@@ -10,6 +10,7 @@ import { useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import {
   importGoodreads,
+  isImporting,
   parseGoodreadsExport,
   SHELF_STATUS,
   type GoodreadsBook,
@@ -58,16 +59,25 @@ export default function ImportGoodreads() {
   }
 
   async function run() {
-    if (!userId || !chosen.length) return;
+    if (!userId || !chosen.length || progress) return;
+    if (isImporting()) {
+      setError(t('goodreads.running'));
+      return;
+    }
     stop.current = false;
     setProgress({ done: 0, total: chosen.length });
-    const r = await importGoodreads(userId, chosen, {
-      onProgress: (done, total) => setProgress({ done, total }),
-      shouldStop: () => stop.current,
-    });
-    setProgress(null);
-    setResult(r);
-    setBooks(null);
+    try {
+      const r = await importGoodreads(userId, chosen, {
+        onProgress: (done, total) => setProgress({ done, total }),
+        shouldStop: () => stop.current,
+      });
+      setResult(r);
+      setBooks(null);
+    } catch {
+      setError(t('goodreads.running'));
+    } finally {
+      setProgress(null);
+    }
   }
 
   const toggle = (shelf: GoodreadsShelf) =>
