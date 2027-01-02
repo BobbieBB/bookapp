@@ -7,7 +7,7 @@ import { ErrorText, T } from '@/components/ui';
 import { useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { loadRooms, type Room } from '@/lib/discussions';
-import { LOCKED_ROW, ROOM_NAME, type SectionLabel } from '@/lib/sections';
+import { LOCKED_ROW, NO_ROOMS, ROOM_NAME, type SectionLabel } from '@/lib/sections';
 import { useLookup } from '@/lib/useLookup';
 import { radius, softShadow, space, useTheme } from '@/theme';
 
@@ -75,7 +75,7 @@ export function StoryRooms({ storyId, version, label = 'chapter' }: { storyId: s
         <ActivityIndicator color={c.signal} />
       ) : (
         <>
-          {unlocked.length === 0 && !epilogue?.unlocked ? <T v="muted">{t('story.roomsEmpty')}</T> : null}
+          {unlocked.length === 0 && !epilogue?.unlocked ? <T v="muted">{t(NO_ROOMS[label])}</T> : null}
           {unlocked.slice(0, ROOMS_ON_STORY_PAGE).map((room) => (
             <RoomRow key={room.section_number} room={room} label={label} onEnter={() => enter(room)} />
           ))}

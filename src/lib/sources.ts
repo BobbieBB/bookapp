@@ -50,9 +50,13 @@ export type BookResult = {
   coverUrl: string | null;
   /** Biblioman knows the publisher: it tells one Bulgarian edition from another. */
   publisher?: string | null;
-  /** Chapters Biblioman's table of contents lists, when it plainly lists them: a suggestion for the reader. */
+  /** Chapters, or else parts, that Biblioman's table of contents plainly lists: a suggestion for the reader. */
   chapters?: number | null;
+  parts?: number | null;
 };
+
+/** How Biblioman's table of contents divides an edition: into chapters, into parts, or (both null) it doesn't say. */
+export type BibliomanContents = { chapters: number | null; parts: number | null };
 
 type OpenLibraryDoc = {
   key: string;
@@ -170,6 +174,14 @@ export async function searchBiblioman(query: string, signal?: AbortSignal, wait 
   return (data?.books ?? [])
     .filter((b) => b.key && b.title && b.author)
     .map((b) => ({ ...b, source: 'biblioman' as const, coverUrl: null }));
+}
+
+/** How an edition is divided, for the page of a book without its count; from a stored source_id ("24660#bg"). */
+export async function bibliomanContents(sourceId: string, signal?: AbortSignal, wait = BUSY_WAIT_MS): Promise<BibliomanContents | null> {
+  const id = /^([0-9]{1,10})#bg$/.exec(sourceId)?.[1];
+  if (!bibliomanEnabled() || !id) return null;
+  const data = await askBiblioman<Busy & Partial<BibliomanContents>>({ contents: id }, { wait, signal });
+  return data && { chapters: data.chapters ?? null, parts: data.parts ?? null };
 }
 
 /**

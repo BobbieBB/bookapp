@@ -20,6 +20,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { useLookup } from '@/lib/useLookup';
 import { bibliomanDelay, bibliomanPreviewCover, guessLanguage, isbnOf, keepBibliomanCover, normaliseAo3Link, searchBiblioman, searchBooks, searchDelay, stillFitting, withBiblioman, type BookResult, type BookSource } from '@/lib/sources';
+import { askForCount } from '@/lib/missingCounts';
 import {
   AO3_RATINGS,
   AO3_WARNINGS,
@@ -182,8 +183,11 @@ async function finish(
   language?: BookLanguage,
   fandoms: string[] = [],
   listened = false,
+  countUnknown = false,
 ) {
   await addToLibrary(story.id, status);
+  // Best effort: the book is added either way, and its page offers to ask again.
+  if (countUnknown) await askForCount(story.id).catch(() => undefined);
   if (listened) {
     const me = (await supabase.auth.getSession()).data.session?.user.id;
     // Best effort, like the fandoms: the reader can switch it on the story page.
@@ -416,6 +420,7 @@ function ConfirmBook({ book, photo, onCancel }: { book: BookResult; photo: Cover
   const coverUrl = bulgarianOnly ? (preview.data ?? null) : book.coverUrl;
   const [chapters, setChapters] = useState('');
   const [split, setSplit] = useState<SplitKind>('chapter');
+  const [countUnknown, setCountUnknown] = useState(false);
   const [status, setStatus] = useState<LibraryStatus>('currently_reading');
   const [listened, setListenedChoice] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -429,12 +434,13 @@ function ConfirmBook({ book, photo, onCancel }: { book: BookResult; photo: Cover
   const offerPhoto = !!photo?.coverBytes && !coverUrl && existing !== undefined && !existing?.cover_url;
   const [usePhoto, setUsePhoto] = useState(true);
   const error = saveError || (found.error ? friendly(found.error, t) : '');
+  const countOptional = countUnknown || status === 'want_to_read';
 
   async function save() {
     const n = Number(chapters);
     if (existing === undefined) return;
     fields.submit();
-    if (!existing && sectionsError(split, chapters, t, status === 'want_to_read')) return;
+    if (!existing && sectionsError(split, chapters, t, countOptional)) return;
     setBusy(true);
     setError('');
     try {
@@ -448,7 +454,7 @@ function ConfirmBook({ book, photo, onCancel }: { book: BookResult; photo: Cover
         if (coverUrl) await Promise.race([kept, new Promise((resolve) => setTimeout(resolve, COVER_WAIT_MS))]);
       }
       if (offerPhoto && usePhoto) await keepPhoto(story.id, photo);
-      await finish(story, status, 'book', book.source, language, [], listened);
+      await finish(story, status, 'book', book.source, language, [], listened, !existing && countUnknown);
     } catch (e) {
       setError(friendly(e, t));
       setBusy(false);
@@ -478,12 +484,14 @@ function ConfirmBook({ book, photo, onCancel }: { book: BookResult; photo: Cover
               onChange={setChapters}
               optional={status === 'want_to_read'}
               onBlur={fields.onBlur('chapters')}
-              error={fields.show('chapters', sectionsError(split, chapters, t, status === 'want_to_read'), chapters)}
+              error={fields.show('chapters', sectionsError(split, chapters, t, countOptional), chapters)}
+              unknown={countUnknown}
+              onUnknown={setCountUnknown}
               suggestFor={{
                 title: book.title,
                 author: book.author,
                 olWork: book.source === 'open_library' ? book.key : null,
-                biblioman: book.source === 'biblioman' ? (book.chapters ?? null) : null,
+                biblioman: book.source === 'biblioman' ? { chapters: book.chapters ?? null, parts: book.parts ?? null } : null,
               }}
             />
           </>
@@ -515,6 +523,7 @@ function ManualBook({
   const [usePhoto, setUsePhoto] = useState(true);
   const [chapters, setChapters] = useState('');
   const [split, setSplit] = useState<SplitKind>('chapter');
+  const [countUnknown, setCountUnknown] = useState(false);
   const [language, setLanguage] = useState<BookLanguage>(guessLanguage(initialTitle));
   const [status, setStatus] = useState<LibraryStatus>('currently_reading');
   const [listened, setListenedChoice] = useState(false);
@@ -524,7 +533,7 @@ function ManualBook({
   const errors = {
     title: title.trim() ? undefined : t('add.errorTitle'),
     author: author.trim() ? undefined : t('add.errorAuthor'),
-    chapters: sectionsError(split, chapters, t, status === 'want_to_read'),
+    chapters: sectionsError(split, chapters, t, countUnknown || status === 'want_to_read'),
   };
 
   async function save() {
@@ -542,7 +551,7 @@ function ManualBook({
         split: split === 'chapter' ? undefined : split,
       });
       if (photo?.coverBytes && usePhoto) await keepPhoto(story.id, photo);
-      await finish(story, status, 'book', 'manual', language, [], listened);
+      await finish(story, status, 'book', 'manual', language, [], listened, countUnknown);
     } catch (e) {
       setError(friendly(e, t));
       setBusy(false);
@@ -562,6 +571,8 @@ function ManualBook({
         optional={status === 'want_to_read'}
         onBlur={fields.onBlur('chapters')}
         error={fields.show('chapters', errors.chapters, chapters)}
+        unknown={countUnknown}
+        onUnknown={setCountUnknown}
         suggestFor={{ title, author }}
       />
       <LanguagePicker value={language} onChange={setLanguage} />
@@ -882,6 +893,8 @@ function SectionsField({
   optional,
   onBlur,
   error,
+  unknown,
+  onUnknown,
   suggestFor,
 }: {
   split: SplitKind;
@@ -891,22 +904,50 @@ function SectionsField({
   optional: boolean;
   onBlur: () => void;
   error: string | undefined;
+  /** "I don't know how many": the book is added without a count and the team is asked for it. */
+  unknown: boolean;
+  onUnknown: (unknown: boolean) => void;
   /** The book whose chapter count to suggest (PO, 28 Nov 2026). */
   suggestFor?: BookForSuggestions | null;
 }) {
   const { c, fonts } = useTheme();
   const t = useT();
   const [choosing, setChoosing] = useState(false);
+  if (unknown) {
+    return (
+      <View style={{ gap: space.xs }}>
+        <T v="muted">{t('add.countAsked')}</T>
+        <QuietLink label={t('add.countKnown')} onPress={() => onUnknown(false)} />
+      </View>
+    );
+  }
   const label = split === 'chapter' && optional ? t('add.chaptersOptional') : t(SPLIT_FIELD[split]);
   return (
     <View style={{ gap: space.xs }}>
       <Field label={label} keyboardType="number-pad" value={value} onChangeText={onChange} onBlur={onBlur} error={error} placeholder={split === 'chapter' ? t('add.chaptersPlaceholder') : undefined} />
-      {split === 'chapter' && suggestFor !== undefined ? <ChapterSuggestions book={suggestFor} onPick={(n) => onChange(String(n))} /> : null}
+      {split === 'chapter' && suggestFor !== undefined ? (
+        <ChapterSuggestions
+          book={suggestFor}
+          onPick={(n, division) => {
+            onChange(String(n));
+            onSplit(division);
+          }}
+        />
+      ) : null}
       <Pressable accessibilityRole="button" onPress={() => setChoosing(true)} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
         <Text style={{ fontFamily: fonts.body, fontSize: 15, color: c.muted, textDecorationLine: 'underline' }}>
           {split === 'chapter' ? t('add.noChapters') : t('add.changeSplit')}
         </Text>
       </Pressable>
+      {split === 'chapter' ? (
+        <QuietLink
+          label={t('add.countUnknown')}
+          onPress={() => {
+            onChange('');
+            onUnknown(true);
+          }}
+        />
+      ) : null}
       <Sheet open={choosing} title={t('add.splitTitle')} onClose={() => setChoosing(false)}>
         <ChoiceList
           options={(['chapter', 'part', 'act', 'pages'] as const).map((v) => ({ value: v, label: t(SPLIT_OPTION[v]) }))}

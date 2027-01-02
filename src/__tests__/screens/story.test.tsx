@@ -154,11 +154,29 @@ describe('a play split into acts', () => {
     expect(within(await screen.findByTestId('room-chapter-1', {}, { timeout: 8000 })).getByText('Act 1')).toBeOnTheScreen();
   });
 
+  // 27 Dec 2026: the page of a book in parts still said "5 chapters", "Wrong chapter count?", "Finish chapter 1…".
+  it.each([
+    ['part', '4 parts', 'Wrong number of parts?', 'The right number of parts', 'Finish part 1 and its discussion opens here.', 'The last part you finished'],
+    ['act', '4 acts', 'Wrong number of acts?', 'The right number of acts', 'Finish act 1 and its discussion opens here.', 'The last act you finished'],
+  ] as const)('a book in %ss never says chapters around its count', async (split, count, wrong, field, empty, picker) => {
+    const id = (await createManualBook({ title: `Words ${split} ${run}`, author: 'D. Writer', chapters: 4, language: 'en', split })).id;
+    await addToLibrary(id, 'currently_reading');
+    await open('en', id);
+    expect(screen.getByText(count)).toBeOnTheScreen();
+    expect(await screen.findByText(empty, {}, { timeout: 8000 })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Book options' }));
+    await fireEvent.press(screen.getByRole('link', { name: wrong }));
+    expect(screen.getByLabelText(field)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Change'));
+    expect(await screen.findByText(picker)).toBeOnTheScreen();
+  });
+
   it('in Bulgarian', async () => {
     const id = (await createManualBook({ title: `Пиеса ${run}`, author: 'Д. Писател', chapters: 3, language: 'bg', split: 'act' })).id;
     await addToLibrary(id, 'currently_reading');
     await open('bg', id);
     expect(screen.getByText('Прочетох действие 1')).toBeOnTheScreen();
+    expect(screen.getByText('3 действия')).toBeOnTheScreen();
   });
 });
 
@@ -280,6 +298,66 @@ describe('a Want to read book added without its chapter count', () => {
       },
       { timeout: 8000 },
     );
+  });
+
+  describe('from Biblioman, whose contents say how it is divided', () => {
+    let next = 0;
+    async function openBiblioman(contents: { chapters: number | null; parts: number | null }) {
+      process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
+      const key = String((parseInt(run, 36) + ++next) % 1_000_000_000);
+      const invoke = jest.fn(async (_: string, o: { body: object }) => ({ data: 'contents' in o.body ? contents : {}, error: null }));
+      jest.spyOn(supabase, 'functions', 'get').mockReturnValue({ invoke } as unknown as typeof supabase.functions);
+      const book = { key, source: 'biblioman' as const, title: `Contents ${run} ${next}`, author: 'A. Writer', year: 2020, pages: 300, coverUrl: null };
+      const { id } = await createBook(book, { chapters: null }, 'bg');
+      await addToLibrary(id, 'want_to_read');
+      await open('en', id);
+      return { id, key, invoke };
+    }
+    const saved = async (id: string) => (await supabase.from('stories').select('total_sections, section_label').eq('id', id).single().throwOnError()).data;
+    afterEach(() => {
+      process.env.EXPO_PUBLIC_BIBLIOMAN = 'off';
+      jest.restoreAllMocks();
+    });
+
+    it('suggests its chapters', async () => {
+      const { id, key, invoke } = await openBiblioman({ chapters: 14, parts: null });
+      await fireEvent.press(await screen.findByText('14 · Biblioman contents', {}, { timeout: 8000 }));
+      expect(invoke).toHaveBeenCalledWith('biblioman', { body: { contents: key } });
+      await fireEvent.press(screen.getByText('Save'));
+      await waitFor(async () => expect(await saved(id)).toEqual({ total_sections: 14, section_label: 'chapter' }), { timeout: 8000 });
+    });
+
+    it('suggests its parts, and saves them as parts', async () => {
+      const { id } = await openBiblioman({ chapters: null, parts: 5 });
+      await fireEvent.press(await screen.findByText('5 parts · Biblioman contents', {}, { timeout: 8000 }));
+      expect(screen.getByLabelText('Parts').props.value).toBe('5');
+      await fireEvent.press(screen.getByText('Save'));
+      await waitFor(async () => expect(await saved(id)).toEqual({ total_sections: 5, section_label: 'part' }), { timeout: 8000 });
+    });
+
+    it('can go back to chapters after picking parts', async () => {
+      const { id } = await openBiblioman({ chapters: null, parts: 5 });
+      await fireEvent.press(await screen.findByText('5 parts · Biblioman contents', {}, { timeout: 8000 }));
+      await fireEvent.press(screen.getByText('Count chapters instead'));
+      await fireEvent.changeText(screen.getByLabelText('Chapters'), '31');
+      await fireEvent.press(screen.getByText('Save'));
+      await waitFor(async () => expect(await saved(id)).toEqual({ total_sections: 31, section_label: 'chapter' }), { timeout: 8000 });
+    });
+  });
+
+  it('a reader who doesn’t know it asks the team, once, and can still fill it in', async () => {
+    const id = (await createManualBook({ title: `Count Unknown ${run}`, author: 'x', chapters: null, language: 'en' })).id;
+    await addToLibrary(id, 'currently_reading');
+    await open('en', id);
+    await fireEvent.press(await screen.findByText('I don’t know how many', {}, { timeout: 8000 }));
+    expect(await screen.findByText(/The Livami team will look for the count/, {}, { timeout: 8000 })).toBeOnTheScreen();
+    const { data } = await supabase.from('missing_chapter_counts').select('story_id').eq('story_id', id);
+    expect(data).toHaveLength(1);
+    // Back on the page later: still asked, and the field is still there.
+    await open('en', id);
+    expect(await screen.findByText(/The Livami team will look for the count/, {}, { timeout: 8000 })).toBeOnTheScreen();
+    expect(screen.queryByText('I don’t know how many')).toBeNull();
+    expect(screen.getByLabelText('Chapters')).toBeOnTheScreen();
   });
 
   it('if another reader sets the count first, the count shows instead of an error', async () => {

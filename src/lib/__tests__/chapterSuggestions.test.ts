@@ -1,4 +1,4 @@
-import { openLibraryChapterCount, tocChapterCount } from '../chapterSuggestions';
+import { openLibraryChapterCount, tocChapterCount, withBibliomanContents } from '../chapterSuggestions';
 
 // Invented books only.
 describe('tocChapterCount', () => {
@@ -48,5 +48,30 @@ describe('openLibraryChapterCount', () => {
 
   it('nothing when no edition has a table of contents', async () => {
     expect(await openLibraryChapterCount({ title: 'X', author: 'Y', olWork: '/works/OL1W' }, () => reply({ entries: [{}, {}] }))).toBeNull();
+  });
+});
+
+describe('Biblioman’s contents among the suggestions', () => {
+  const livami = { count: 22, from: 'livami' as const, label: 'chapter' as const };
+  const ol = { count: 24, from: 'open_library' as const, label: 'chapter' as const };
+
+  it('come after other readers’ count and before Open Library’s', () => {
+    expect(withBibliomanContents([livami, ol], { chapters: 23, parts: null }).map((s) => `${s.count} ${s.label} ${s.from}`)).toEqual([
+      '22 chapter livami',
+      '23 chapter biblioman',
+      '24 chapter open_library',
+    ]);
+    expect(withBibliomanContents([ol], { chapters: null, parts: 5 })[0]).toEqual({ count: 5, from: 'biblioman', label: 'part' });
+  });
+
+  it('one chip per count of the same thing; 22 parts are not 22 chapters', () => {
+    expect(withBibliomanContents([livami], { chapters: 22, parts: null })).toEqual([livami]);
+    expect(withBibliomanContents([ol], { chapters: 24, parts: null })).toEqual([{ ...ol, from: 'biblioman' }]);
+    expect(withBibliomanContents([livami], { chapters: null, parts: 22 })).toHaveLength(2);
+  });
+
+  it('nothing to add when they say nothing', () => {
+    expect(withBibliomanContents([livami], { chapters: null, parts: null })).toEqual([livami]);
+    expect(withBibliomanContents([livami], null)).toEqual([livami]);
   });
 });

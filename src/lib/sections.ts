@@ -28,3 +28,12 @@ export const OPTION: Words = { chapter: 'story.chapterOption', part: 'story.part
 /** "Finished chapter 3 of 10" / "Finished chapter 3". */
 export const FINISHED_OF: Words = { chapter: 'library.finishedChapterOf', part: 'library.finishedPartOf', act: 'library.finishedActOf' };
 export const FINISHED: Words = { chapter: 'library.finishedChapter', part: 'library.finishedPart', act: 'library.finishedAct' };
+/** "10 chapters" under the title. */
+export const COUNT = { chapter: 'common.chapters', part: 'common.parts', act: 'common.acts' } as const satisfies Words;
+/** "Wrong chapter count?" and the field it opens. */
+export const WRONG_COUNT: Words = { chapter: 'moderation.wrongCount', part: 'moderation.wrongParts', act: 'moderation.wrongActs' };
+export const RIGHT_COUNT: Words = { chapter: 'moderation.wrongCountField', part: 'moderation.wrongPartsField', act: 'moderation.wrongActsField' };
+/** The title of the wheel. */
+export const PICKER: Words = { chapter: 'story.chapterPicker', part: 'story.partPicker', act: 'story.actPicker' };
+/** "Finish chapter 1 and its discussion opens here." */
+export const NO_ROOMS: Words = { chapter: 'story.roomsEmpty', part: 'story.roomsEmptyPart', act: 'story.roomsEmptyAct' };

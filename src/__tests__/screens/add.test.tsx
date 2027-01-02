@@ -567,6 +567,68 @@ it('"No books found" waits for Biblioman’s answer', async () => {
   }
 });
 
+it('a Biblioman book in parts: one tap divides it into parts', async () => {
+  jest.useRealTimers();
+  process.env.EXPO_PUBLIC_BIBLIOMAN = 'on';
+  const id = String((Date.now() + 7) % 1e9);
+  const title = `Разделена ${run}`;
+  const book = { key: id, source: 'biblioman', title, author: 'Някой', year: 2020, pages: 372, coverUrl: null, chapters: null, parts: 5 };
+  const invoke = async (_: string, o: { body: { q?: string } }) => ({ data: o.body.q ? { books: [book] } : { url: null, cover_url: null }, error: null });
+  const functions = jest.spyOn(supabase, 'functions', 'get').mockReturnValue({ invoke } as unknown as typeof supabase.functions);
+  try {
+    await open('en');
+    await fireEvent.changeText(await screen.findByLabelText('Search'), title);
+    await fireEvent.press(await screen.findByRole('button', { name: `Add: ${title}` }, { timeout: 5000 }));
+    await fireEvent.press(await screen.findByText('5 parts · Biblioman contents', {}, { timeout: 8000 }));
+    expect(screen.getByLabelText('Parts').props.value).toBe('5');
+    await pressAdd();
+    await waitFor(
+      async () => {
+        const { data } = await supabase.from('stories').select('total_sections, section_label').eq('source_id', `${id}#bg`).maybeSingle();
+        expect(data).toEqual({ total_sections: 5, section_label: 'part' });
+      },
+      { timeout: 8000 },
+    );
+  } finally {
+    functions.mockRestore();
+    process.env.EXPO_PUBLIC_BIBLIOMAN = 'off';
+  }
+});
+
+// 27 Dec 2026: Reading now and Finished need a chapter count, so a reader who didn't know it couldn't add the book.
+describe('a reader who doesn’t know the chapter count', () => {
+  const asked = async (title: string) => {
+    const { data } = await supabase.from('stories').select('id, total_sections, missing_chapter_counts(story_id)').eq('title', title).maybeSingle();
+    return data && { count: data.total_sections, asked: data.missing_chapter_counts.length };
+  };
+  async function byHand(title: string) {
+    await open('en');
+    await fireEvent.changeText(await screen.findByLabelText('Search'), title);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add it by hand' }, { timeout: 8000 }));
+    await fireEvent.changeText(screen.getByLabelText('Author'), 'Mira Vale');
+  }
+
+  it('adds the book anyway, and the team is asked for the count', async () => {
+    const title = `Countless ${run}`;
+    await byHand(title);
+    await fireEvent.press(screen.getByText('I don’t know how many'));
+    expect(screen.queryByLabelText('Chapters')).toBeNull();
+    expect(screen.getByText(/The Livami team will look for the count/)).toBeOnTheScreen();
+    await pressAdd();
+    await waitFor(async () => expect(await asked(title)).toEqual({ count: null, asked: 1 }), { timeout: 8000 });
+  });
+
+  it('can change their mind and type it', async () => {
+    const title = `Counted After All ${run}`;
+    await byHand(title);
+    await fireEvent.press(screen.getByText('I don’t know how many'));
+    await fireEvent.press(screen.getByText('I know it after all'));
+    await fireEvent.changeText(screen.getByLabelText('Chapters'), '9');
+    await pressAdd();
+    await waitFor(async () => expect(await asked(title)).toEqual({ count: 9, asked: 0 }), { timeout: 8000 });
+  });
+});
+
 describe('the story_added event', () => {
   let tracked: jest.SpyInstance;
   beforeEach(() => {

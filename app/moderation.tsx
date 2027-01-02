@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { MissingCounts } from '@/components/MissingCounts';
 import { ModerationQueue } from '@/components/ModerationQueue';
 import { Button, ErrorText, T } from '@/components/ui';
 import { useT } from '@/i18n';
@@ -19,6 +20,7 @@ export default function Moderation() {
   const { c } = useTheme();
   const t = useT();
   const [version, setVersion] = useState(0);
+  const [countsWaiting, setCountsWaiting] = useState(false);
   const { data, error, previous } = useLookup(`moderation-queue-${version}`, fetchQueue);
   // After an action the list reloads; the old one stays on screen meanwhile instead of a spinner.
   const items = data ?? previous;
@@ -51,7 +53,10 @@ export default function Moderation() {
               </View>
             ) : null}
             {items ? (
-              <ModerationQueue items={items} onResolved={() => setVersion((v) => v + 1)} />
+              <>
+                <ModerationQueue items={items} onResolved={() => setVersion((v) => v + 1)} moreBelow={countsWaiting} />
+                <MissingCounts onWaiting={setCountsWaiting} />
+              </>
             ) : (
               <ActivityIndicator color={c.signal} accessibilityLabel={t('moderation.loading')} />
             )}

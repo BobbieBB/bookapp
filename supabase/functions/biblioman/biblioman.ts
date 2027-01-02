@@ -16,8 +16,9 @@ export type BibliomanBook = {
   /** Never Biblioman's own link: covers are copied to our side when a book is added. */
   coverUrl: null;
   publisher: string | null;
-  /** Chapters counted from Biblioman's table of contents, when it lists them ("Глава 1"…); a suggestion only. */
+  /** Chapters, or else parts, counted from Biblioman's table of contents (contentsOf); a suggestion only. */
   chapters: number | null;
+  parts: number | null;
 };
 
 /** An edition as we keep it (biblioman_cache), with its cover's address on Biblioman, which never goes to the app. */
@@ -45,11 +46,14 @@ export function cleanQuery(input: unknown): string | null {
 }
 
 // Bumped when what we keep from an answer changes (v2, 27 Dec 2026: chapters from the table of contents; v3, the same
-// day: the cover's address), so week-old answers without it aren't served.
-const CACHE_VERSION = 'v3';
+// day: the cover's address; v4: parts, and chapters counted anew), so week-old answers without it aren't served.
+const CACHE_VERSION = 'v4';
 
 /** The cache key for a search: case and spacing don't make a different search. */
 export const cacheKey = (q: string) => `${CACHE_VERSION}:${q.toLowerCase()}`;
+
+/** The cache key for one edition asked about by itself; "#" instead of ":", so no search text can be the same. */
+export const editionKey = (id: string) => `${CACHE_VERSION}#${id}`;
 
 /**
  * Where to download a cover from: its own address, a file name, and "please" for Biblioman's bot check (their
@@ -88,16 +92,17 @@ export function mapResults(body: unknown): KeptBook[] {
     .slice(0, 10)
     .map((b) => {
       const year = numberOf(b.publishingYear);
+      const pages = numberOf(b.pageCount);
       return {
         key: String(numberOf(b.id)),
         source: 'biblioman' as const,
         title: b.title!.trim().slice(0, 300),
         author: b.author!.trim().slice(0, 200),
         year: year && year >= 1500 && year <= 2100 ? year : null,
-        pages: numberOf(b.pageCount),
+        pages,
         coverUrl: null,
         publisher: b.publisher?.trim().slice(0, 120) || null,
-        chapters: chaptersFromToc(b.toc),
+        ...contentsOf(b.toc, pages),
         cover: coverOf(b),
       };
     });
@@ -106,33 +111,125 @@ export function mapResults(body: unknown): KeptBook[] {
 /** Kept editions as the app gets them: without Biblioman's cover addresses. */
 export const forApp = (books: KeptBook[]): BibliomanBook[] => books.map(({ cover: _cover, ...book }) => book);
 
+const keptBook = (rows: { books: unknown }[] | null, id: string, has: keyof KeptBook) =>
+  (rows ?? [])
+    .flatMap((r) => (Array.isArray(r.books) ? (r.books as Partial<KeptBook>[]) : []))
+    .find((b) => b.key === id && b[has] !== undefined);
+
+/** What a kept answer says of how an edition is divided; undefined when we don't know. */
+export function keptContents(rows: { books: unknown }[] | null, id: string): Contents | undefined {
+  const book = keptBook(rows, id, 'parts');
+  return book && { chapters: book.chapters ?? null, parts: book.parts ?? null };
+}
+
 /**
  * The cover address a kept search answer gave for an edition: null when the edition has no cover, undefined when we
  * don't know. Knowing it saves one of the few requests we may make.
  */
 export function keptCover(rows: { books: unknown }[] | null, id: string): string | null | undefined {
-  const books = (rows ?? []).flatMap((r) => (Array.isArray(r.books) ? (r.books as Partial<KeptBook>[]) : []));
-  return books.find((b) => b.key === id && b.cover !== undefined)?.cover;
+  return keptBook(rows, id, 'cover')?.cover;
 }
 
-// "Глава 1", "Глава първа", "Chapter 3", or a line that is only a number ("1", "12.", "IV").
-const CHAPTER_LINE = /^(глава|chapter|ch\.)\s+\S+/iu;
-const NUMBER_LINE = /^(\d{1,3}|[IVXLC]{1,7})[.)]?$/u;
+/** How a book is divided, from its contents: into chapters or, failing that, into parts. Both null: it doesn't say. */
+export type Contents = { chapters: number | null; parts: number | null };
+
+const UNKNOWN: Contents = { chapters: null, parts: null };
+const MIN_CHAPTERS = 3;
+const MIN_PARTS = 2;
+const MAX_SECTIONS = 500;
+// Sections that are only numbered ("I. …") and this long are a book's parts: a discussion each 50 pages or more is what
+// the reader gets either way, but calling them chapters would be wrong.
+const PART_PAGES = 50;
+
+const UNITS = ['първ', 'втор', 'трет', 'четвърт', 'пет', 'шест', 'седм', 'осм', 'девет', 'десет'];
+const TEENS = ['еди', 'два', 'три', 'четири', 'пет', 'шест', 'седем', 'осем', 'девет']; // + "надесет" / "найсет"
+const TENS = ['двадесет|двайсет', 'тридесет|трийсет', 'четиридесет|четирийсет', 'петдесет', 'шестдесет|шейсет', 'седемдесет', 'осемдесет', 'деветдесет'];
+const ORDINALS = new Map<string, number>([
+  ...UNITS.map((w, i) => [w, i + 1] as const),
+  ...TEENS.flatMap((w, i) => [[`${w}надесет`, i + 11] as const, [`${w}найсет`, i + 11] as const]),
+  ...TENS.flatMap((ws, i) => ws.split('|').map((w) => [w, (i + 2) * 10] as const)),
+]);
+
+/** "първа" → 1, "двайсет и втора" → 22. */
+function ordinal(words: string): number | null {
+  const [first, second] = words.toLowerCase().split(/\s+и\s+/);
+  const value = (w: string) => ORDINALS.get(w.replace(/[аяио]$/u, '')) ?? null;
+  const n = value(first);
+  if (second === undefined || n === null) return n;
+  const unit = value(second);
+  return n >= 20 && unit !== null && unit < 10 ? n + unit : null;
+}
+
+const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 };
+
+/** "12", "XII" (also typed with Cyrillic letters, "ХІІ") or "дванайсета" → 12. */
+function numberIn(text: string): number | null {
+  if (/^\d{1,3}$/.test(text)) return Number(text);
+  const roman = text.replace(/І/g, 'I').replace(/Х/g, 'X').replace(/С/g, 'C');
+  if (!/^[IVXLC]{1,8}$/.test(roman)) return ordinal(text);
+  const digits = [...roman].map((ch) => ROMAN[ch]);
+  return digits.reduce((sum, d, i) => sum + (d < (digits[i + 1] ?? 0) ? -d : d), 0);
+}
+
+const NUMBER = String.raw`(\d{1,3}|[IVXLCІХС]{1,8}|\p{L}+\s+и\s+\p{L}+|\p{L}+)(?![\p{L}\p{N}])`;
+/** "Глава 3", "Глава трета", "3 глава", "Трета глава": the number (NaN: one we can't read), or null for any other line. */
+function named(word: string) {
+  const after = new RegExp(`^(?:${word})\\s+${NUMBER}`, 'iu');
+  const before = new RegExp(`^${NUMBER}\\.?\\s+(?:${word})(?!\\p{L})`, 'iu');
+  return (line: string) => {
+    const m = after.exec(line) ?? before.exec(line);
+    return m ? (numberIn(m[1]) ?? NaN) : null;
+  };
+}
+const chapterNumber = named('глава|chapter');
+const partNumber = named('част|книга|part|book');
+
+/** "3. Вратата", "III Вратата", "III": the number, or null for any other line. */
+function lineNumber(line: string): number | null {
+  const m = /^(\d{1,3}|[IVXLCІХС]{1,8})(?=[.):–—\s]|$)/u.exec(line);
+  return m ? numberIn(m[1]) : null;
+}
+
+/** Whether the numbers run 1, 2, 3…, starting again at 1 as often as they like (in each part). */
+const inOrder = (numbers: number[]) => numbers.every((n, i) => n === 1 || n === (numbers[i - 1] ?? 0) + 1);
+
+const ELISION = /^[.…\s]+$/u;
 
 /**
- * Chapters in Biblioman's table of contents, a free-text field (their e-mail of 20 Dec 2026): counted only when its
- * lines are plainly chapters, at least 3 of them; anything else (stories in a collection, essays) gives null.
+ * How Biblioman's table of contents, a free-text field, divides a book. A wrong count is worse than none (it makes the
+ * book's rooms), so it says nothing unless the list is plainly complete: numbered without gaps, not shortened with a
+ * "…" line, and not a list of something else (stories, essays, titles without numbers).
  */
-export function chaptersFromToc(toc: string | null | undefined): number | null {
-  if (!toc) return null;
-  const lines = toc
-    .split(/\r?\n/)
-    .map((l) => l.replace(/[*_#>\t]/g, ' ').trim())
-    .filter(Boolean);
-  const named = lines.filter((l) => CHAPTER_LINE.test(l)).length;
-  const numbered = lines.filter((l) => NUMBER_LINE.test(l)).length;
-  const n = Math.max(named, numbered);
-  return n >= 3 && n <= 500 ? n : null;
+export function contentsOf(toc: string | null | undefined, pages: number | null = null): Contents {
+  const raw = (toc ?? '').split(/\r?\n/).filter((l) => l.trim());
+  // A line of dots alone stands for lines left out; before a title it is only an indent.
+  if (raw.some((l) => ELISION.test(l))) return UNKNOWN;
+  const lines = raw.map((l) => l.replace(/[*_#>\t]/g, ' ').replace(/^[\s.…]+/u, '').trim()).filter(Boolean);
+  const count = (of: (line: string) => number | null) => lines.map(of).filter((n) => n !== null);
+
+  const chapters = count(chapterNumber);
+  // A number we can't read breaks the order, so the list isn't trusted; unless none is one ("Глава от роман").
+  if (chapters.some((n) => !Number.isNaN(n))) {
+    const fine = chapters.length >= MIN_CHAPTERS && chapters.length <= MAX_SECTIONS && inOrder(chapters);
+    return fine ? { chapters: chapters.length, parts: null } : UNKNOWN;
+  }
+
+  // Other lines among the numbered ones mean the numbers head something else: an anthology, notes, a textbook.
+  const onlyThese = (of: (line: string) => number | null) => {
+    const at = lines.flatMap((l, i) => (of(l) === null ? [] : [i]));
+    return lines.slice(at[0], at[at.length - 1]).every((l) => of(l) !== null || partNumber(l) !== null);
+  };
+  const numbered = count(lineNumber);
+  if (numbered.length >= MIN_CHAPTERS) {
+    if (numbered.length > MAX_SECTIONS || !inOrder(numbered) || !onlyThese(lineNumber)) return UNKNOWN;
+    const long = pages !== null && pages / numbered.length >= PART_PAGES;
+    return long ? { chapters: null, parts: numbered.length } : { chapters: numbered.length, parts: null };
+  }
+
+  const parts = count(partNumber);
+  return parts.length >= MIN_PARTS && inOrder(parts) && new Set(parts).size === parts.length && onlyThese(partNumber)
+    ? { chapters: null, parts: parts.length }
+    : UNKNOWN;
 }
 
 /** The 300px cover of one edition, on Biblioman's own host only (its links may be relative). */

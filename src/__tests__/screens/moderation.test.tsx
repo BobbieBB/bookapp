@@ -7,6 +7,8 @@ import { setAdmin, sql } from '../../../test/database';
 import { renderIn } from '../../../test/i18n';
 import { renderScreen } from '../../../test/router';
 import { openRoom, postComment } from '../../lib/discussions';
+import * as missingCounts from '../../lib/missingCounts';
+import * as moderation from '../../lib/moderation';
 import { fetchQueue, requestChapterCount } from '../../lib/moderation';
 import { reportComment, sendFeedback } from '../../lib/safety';
 import { addToLibrary, createManualBook } from '../../lib/stories';
@@ -46,6 +48,8 @@ let dismissReportId: string;
 let countRequestId: string;
 let feedbackId: string;
 let refuseCountId: string;
+let countlessId: string;
+let playId: string;
 
 const openId = (table: string, column: string, value: string) =>
   sql(`select id from public.${table} where ${column} = '${value}' and status = 'open' limit 1;`).trim();
@@ -73,6 +77,12 @@ beforeAll(async () => {
   await addToLibrary(refuseBookId, 'finished');
   await requestChapterCount(refuseBookId, 7);
   refuseCountId = openId('chapter_count_requests', 'story_id', refuseBookId);
+  countlessId = (await createManualBook({ title: `Countless ${run}`, author: 'Mira Vale', chapters: null, language: 'en' })).id;
+  playId = (await createManualBook({ title: `Countless Play ${run}`, author: 'Ivo Stern', chapters: null, language: 'bg' })).id;
+  for (const id of [countlessId, playId]) {
+    await addToLibrary(id, 'currently_reading');
+    await missingCounts.askForCount(id);
+  }
   // The book loses its count after the request: accepting it is refused, and the request stays open.
   sql(`update public.stories set total_sections = null where id = '${refuseBookId}';`);
   hideReportId = openId('reports', 'comment_id', hideCommentId);
@@ -122,6 +132,35 @@ describe('as an admin', () => {
     const feedback = await card('feedback', feedbackId);
     expect(within(feedback).getByText('Please add dark mode')).toBeOnTheScreen();
     expect(within(feedback).getByText('Idea')).toBeOnTheScreen();
+  });
+
+  describe('books without a chapter count', () => {
+    const book = (id: string) => screen.findByTestId(`missing-count-${id}`, {}, { timeout: 8000 });
+    const saved = async (id: string) => (await supabase.from('stories').select('total_sections, section_label').eq('id', id).single().throwOnError()).data;
+
+    it('fills one in: saved for everyone, and off the list', async () => {
+      await renderScreen('en', { moderation: Moderation }, '/moderation');
+      const item = await book(countlessId);
+      expect(within(item).getByText(`Countless ${run}`)).toBeOnTheScreen();
+      expect(within(item).getByText(/Mira Vale/)).toBeOnTheScreen();
+      expect(within(item).getByText('1 reader is waiting')).toBeOnTheScreen();
+      expect(within(item).queryByText(reader.username)).toBeNull();
+      await fireEvent.press(within(item).getByRole('button', { name: `Save the count: Countless ${run}` }));
+      expect(await within(item).findByText('Enter how many there are (1 to 5000).')).toBeOnTheScreen();
+      await fireEvent.changeText(within(item).getByLabelText('How many'), '21');
+      await fireEvent.press(within(item).getByRole('button', { name: `Save the count: Countless ${run}` }));
+      await waitFor(() => expect(screen.queryByTestId(`missing-count-${countlessId}`)).toBeNull(), { timeout: 8000 });
+      expect(await saved(countlessId)).toEqual({ total_sections: 21, section_label: 'chapter' });
+    });
+
+    it('in parts or acts too', async () => {
+      await renderScreen('en', { moderation: Moderation }, '/moderation');
+      const item = await book(playId);
+      await fireEvent.press(within(item).getByRole('button', { name: 'Acts (a play)' }));
+      await fireEvent.changeText(within(item).getByLabelText('How many'), '4');
+      await fireEvent.press(within(item).getByRole('button', { name: `Save the count: Countless Play ${run}` }));
+      await waitFor(async () => expect(await saved(playId)).toEqual({ total_sections: 4, section_label: 'act' }), { timeout: 8000 });
+    });
   });
 
   it('in Bulgarian', async () => {
@@ -315,5 +354,22 @@ describe('an empty queue', () => {
     await renderIn(language, <ModerationQueue items={[]} onResolved={() => undefined} />);
     expect(await screen.findByText(text)).toBeOnTheScreen();
     expect(screen.queryByTestId(/^queue-/)).toBeNull();
+  });
+
+  it('doesn’t say so above books that wait for a count', async () => {
+    await as(admin);
+    const book = { story_id: '1', title: 'Waiting', author_name: 'x', language: 'en', source: 'manual', source_id: null, publication_year: null, page_count: null, waiting: 1, asked_at: '' };
+    jest.spyOn(moderation, 'fetchQueue').mockResolvedValue([]);
+    const books = jest.spyOn(missingCounts, 'booksWithoutCount').mockResolvedValue([book]);
+    try {
+      await renderScreen('en', { moderation: Moderation }, '/moderation');
+      expect(await screen.findByText('Waiting', {}, { timeout: 8000 })).toBeOnTheScreen();
+      await waitFor(() => expect(screen.queryByText('Nothing to moderate')).toBeNull());
+      books.mockResolvedValue([]);
+      await renderScreen('en', { moderation: Moderation }, '/moderation');
+      expect(await screen.findByText('Nothing to moderate', {}, { timeout: 8000 })).toBeOnTheScreen();
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
 });

@@ -390,8 +390,8 @@ Choices made during development where the decisions above don't say. Each one is
      ("Open Library lists 47 chapters. Is that right?") and the reader confirms or corrects it.
   3. **A seeded list of ~100 popular books** (BookTok / romantasy and Bulgarian bestsellers), researched and reviewed by
      the PO before launch, so the first readers rarely see an empty field.
-- **What counts as a chapter:** everything the book presents as its own chapter, prologue and epilogue included
-  (interludes too when they are separate sections), so readers can check it against the book's contents.
+- **What counts as a chapter:** everything the book presents as its own chapter. The prologue and the epilogue don't
+  count (PO, 27 Dec 2026; until then this line said they did, and "Chapter counts suggested" below that they don't).
 
 ## Filling in a fic from AO3 (20 Oct 2026, PO)
 - Typing a fic's details by hand was the hardest part of the phone test. Livami still **never fetches from AO3** (AO3/OTW
@@ -911,6 +911,25 @@ Fix (27 Dec 2026, issue #163): the cover still didn't show.
 - **Budget:** the search answer already has the cover's address, so it is kept with the answer (`biblioman_cache`, key version `v3:`, never sent to the app) and a preview costs one request instead of two. An edition known to have no cover costs none. When the budget is used up the function says `busy`, and the app asks up to 4 times, 3.5 seconds apart, which outlasts the 10-second window.
 - **On the book's page:** adding waits up to 3 seconds for a cover already on screen to be copied to the story, so its page opens with it.
 - **Slow typing:** a pause after each letter spent the budget on "Вре", "Врем"…, and the whole title then found nothing on Biblioman. Biblioman is now searched after a 1-second pause (the other sources still after 350 ms; a pasted ISBN at once) and, like covers, asked again while the budget is used up. The other sources' results show meanwhile and Biblioman's editions join the list, first for Cyrillic text; "No books found" waits for Biblioman too.
+
+## Biblioman: chapters and parts from the contents (PO, 27 Dec 2026, issue #163)
+
+The first version recognised only "Глава 1" and bare numbers. Measured on 215 real tables of contents it suggested a count for 32 books; now for 85 (56 in chapters, 29 in parts). `contentsOf` in `supabase/functions/biblioman/biblioman.ts`:
+- **Chapters:** lines named "Глава" either way round ("Глава трета", "3 глава"), or numbered lines with a title ("III. Вратата"). Numbers in digits, Roman or words. Chapters numbered again in each part are added up. Prologue, epilogue and front matter don't count.
+- **Parts:** when only parts are listed ("Част първа"), or when sections that are only numbered are 50 pages or longer on average, "5 parts" is suggested, never "5 chapters". One tap fills the number and switches the division to parts.
+- **Nothing** rather than a wrong count, because the count makes the book's rooms: when a number is missing or can't be read, when the list is shortened with a "…" line, for anthologies, for titles without numbers, and for parts whose own chapters are listed without numbers.
+- **On a book's page** (added as "Want to read", no count yet) the same suggestion shows. The function answers `{ contents: <Biblioman id> }` from the week's kept answers, or with one request, kept too. `set_book_chapter_count` takes what is counted (`p_label`), so parts can be saved there.
+- Other readers' counts are suggested only from books split into chapters: "5" from a book in parts is not 5 chapters.
+- A book in parts or acts now says so around its count too ("5 parts", "Wrong number of parts?", "Finish part 1…").
+
+## Books without a chapter count: filled in by hand (Yoan, 27 Dec 2026, issue #163)
+
+Issue #163 proposed a paid AI search for counts no source has. **Not doing it:** the app is free and makes no money. Instead a reader says they don't know, and we fill the count in ourselves.
+- **Adding a book:** "I don't know how many" under the chapter field. The book is added without a count, also as Reading now or Finished, which used to need one. The same link is on the page of a book without a count.
+- **What is stored:** a row in `missing_chapter_counts` (book, reader, time), at most 20 a day per reader. No status: a book waits as long as it has no count, so a reader who sets it also takes it off the list.
+- **Admins:** Profile > Moderation > "Books without a chapter count", the most waited for first, with how many wait and never who. "Search the web" only opens a search in the admin's browser; the app fetches nothing. The count can be chapters, parts or acts, and shows for everyone at once.
+- **Digest:** the daily moderation e-mail lists new ones that still have no count.
+- **Finished readers** move to the end of the book when its count is set. Everyone else stays where they were.
 
 ## Moderator: hide or delete a book (PO, 27 Dec 2026)
 

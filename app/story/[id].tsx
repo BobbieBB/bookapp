@@ -21,7 +21,8 @@ import { WARNING_LABEL, RATING_LABEL } from '@/lib/ao3Labels';
 import { useAuth } from '@/lib/auth';
 import { asksAdult } from '@/lib/explicit';
 import { isAo3Link } from '@/lib/links';
-import { FINISH, OPTION, sectionLabel } from '@/lib/sections';
+import { askedForCount, askForCount } from '@/lib/missingCounts';
+import { COUNT, FINISH, OPTION, PICKER, RIGHT_COUNT, sectionLabel, WRONG_COUNT, type SectionLabel } from '@/lib/sections';
 import { progressLine, statusKey, type Translate } from '@/lib/library';
 import { track } from '@/lib/analytics';
 import { requestChapterCount } from '@/lib/moderation';
@@ -256,13 +257,13 @@ function BookMenu({ open, onClose, items, fic }: { open: boolean; onClose: () =>
   );
 }
 
-function WrongChapterCountForm({ wrong }: { wrong: WrongChapterCount }) {
+function WrongChapterCountForm({ wrong, label }: { wrong: WrongChapterCount; label: SectionLabel }) {
   const t = useT();
   if (!wrong.open || wrong.sent) return null;
   return (
     <View style={{ gap: space.s }}>
       <Field
-        label={t('moderation.wrongCountField')}
+        label={t(RIGHT_COUNT[label])}
         keyboardType="number-pad"
         value={wrong.text}
         onChangeText={wrong.change}
@@ -272,6 +273,32 @@ function WrongChapterCountForm({ wrong }: { wrong: WrongChapterCount }) {
       <Button title={t('moderation.wrongCountSend')} onPress={wrong.send} loading={wrong.sending} />
       <Button variant="link" title={t('moderation.wrongCountCancel')} onPress={wrong.cancel} />
     </View>
+  );
+}
+
+/** Under a missing chapter count: "I don't know how many" asks the team for it; the field above still works. */
+function CountUnknown({ storyId }: { storyId: string }) {
+  const t = useT();
+  const asked = useLookup(`count-asked:${storyId}`, () => askedForCount(storyId));
+  const [state, setState] = useState<'idle' | 'busy' | 'asked' | 'failed'>('idle');
+  if (asked.data || state === 'asked') return <T v="muted">{t('add.countAsked')}</T>;
+  if (asked.loading) return null;
+  return (
+    <>
+      <Button
+        variant="link"
+        title={t('add.countUnknown')}
+        loading={state === 'busy'}
+        onPress={() => {
+          setState('busy');
+          askForCount(storyId).then(
+            () => setState('asked'),
+            () => setState('failed'),
+          );
+        }}
+      />
+      {state === 'failed' ? <ErrorText>{t('story.actionFailed')}</ErrorText> : null}
+    </>
   );
 }
 
@@ -297,6 +324,7 @@ function StoryBody({
   const [error, setError] = useState('');
   const [countText, setCountText] = useState('');
   const [countError, setCountError] = useState('');
+  const [countLabel, setCountLabel] = useState<'chapter' | 'part'>('chapter');
   const [pending, setPending] = useState<{ base: MyEntry | null; patch: Partial<MyEntry> }>({ base: null, patch: {} });
   const entry = loaded && pending.base === loaded ? { ...loaded, ...pending.patch } : loaded;
   const [statusOpen, setStatusOpen] = useState(false);
@@ -376,7 +404,7 @@ function StoryBody({
           </Text>
           <T v="body">{story.author_name}</T>
           {story.source === 'biblioman' && story.source_id ? <BibliomanCredit id={story.source_id} /> : null}
-          {story.has_chapters && count ? <T v="muted">{t('common.chapters', { count })}</T> : null}
+          {story.has_chapters && count ? <T v="muted">{t(COUNT[sectionLabel(story)], { count })}</T> : null}
           <OtherReaders others={others} inLibrary={!!entry} />
           {wrongCount.sent ? <T v="muted">{t('moderation.wrongCountThanks')}</T> : null}
         </View>
@@ -397,12 +425,12 @@ function StoryBody({
             ? { key: 'cover', label: myCover.url ? t('covers.change') : t('covers.use'), icon: 'image' as const, onPress: () => setCoverOpen(true) }
             : null,
           entry && story.kind === 'book' && story.has_chapters && story.total_sections !== null && !wrongCount.sent && !wrongCount.open
-            ? { key: 'count', label: t('moderation.wrongCount'), icon: 'hash' as const, role: 'link' as const, onPress: wrongCount.show }
+            ? { key: 'count', label: t(WRONG_COUNT[sectionLabel(story)]), icon: 'hash' as const, role: 'link' as const, onPress: wrongCount.show }
             : null,
         ]}
       />
 
-      {entry ? <WrongChapterCountForm wrong={wrongCount} /> : null}
+      {entry ? <WrongChapterCountForm wrong={wrongCount} label={sectionLabel(story)} /> : null}
 
       {isFic ? (
         <View style={{ gap: space.s }}>
@@ -454,10 +482,10 @@ function StoryBody({
           {/* A Want to read book added without its chapter count: ask for it here, once. */}
           {story.kind === 'book' && story.has_chapters && count === null ? (
             <View style={{ gap: space.s }}>
-              <T v="label">{t('story.countTitle')}</T>
-              <T v="muted">{t('story.countHint')}</T>
+              <T v="label">{t(countLabel === 'part' ? 'story.countTitleParts' : 'story.countTitle')}</T>
+              <T v="muted">{t(countLabel === 'part' ? 'story.countHintParts' : 'story.countHint')}</T>
               <Field
-                label={t('add.chapters')}
+                label={t(countLabel === 'part' ? 'add.parts' : 'add.chapters')}
                 keyboardType="number-pad"
                 value={countText}
                 onChangeText={(v) => {
@@ -467,24 +495,43 @@ function StoryBody({
                 placeholder={t('add.chaptersPlaceholder')}
                 error={countError || undefined}
               />
-              <ChapterSuggestions
-                book={{ title: story.title, author: story.author_name, excludeId: story.id }}
-                onPick={(n) => {
-                  setCountText(String(n));
-                  setCountError('');
-                }}
-              />
+              {countLabel === 'part' ? (
+                <Button
+                  variant="link"
+                  title={t('story.countByChapters')}
+                  onPress={() => {
+                    setCountLabel('chapter');
+                    setCountText('');
+                    setCountError('');
+                  }}
+                />
+              ) : (
+                <ChapterSuggestions
+                  book={{
+                    title: story.title,
+                    author: story.author_name,
+                    excludeId: story.id,
+                    bibliomanId: story.source === 'biblioman' ? story.source_id : null,
+                  }}
+                  onPick={(n, label) => {
+                    setCountText(String(n));
+                    setCountLabel(label);
+                    setCountError('');
+                  }}
+                />
+              )}
               <Button
                 variant="secondary"
                 title={t('story.countSave')}
                 loading={busy}
                 onPress={() => {
                   const n = Number(countText);
-                  const invalid = chaptersError(countText, t);
+                  const invalid = countLabel === 'part' && !(Number.isInteger(n) && n >= 1 && n <= 5000) ? t('add.errorSections') : chaptersError(countText, t);
                   if (invalid) return setCountError(invalid);
-                  void act(() => setBookChapterCount(story.id, n));
+                  void act(() => setBookChapterCount(story.id, n, countLabel));
                 }}
               />
+              <CountUnknown storyId={story.id} />
             </View>
           ) : (
             <ProgressLine
@@ -572,7 +619,7 @@ function StoryBody({
             )}
           </Sheet>
 
-          <Sheet open={wheel !== null} title={t(story.has_chapters ? 'story.chapterPicker' : 'story.pagePicker')} onClose={() => setWheel(null)}>
+          <Sheet open={wheel !== null} title={t(story.has_chapters ? PICKER[sectionLabel(story)] : 'story.pagePicker')} onClose={() => setWheel(null)}>
             {wheel !== null ? (
               <NumberWheel
                 min={0}
