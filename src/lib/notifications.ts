@@ -10,7 +10,7 @@ export type AccountNoticeType = 'account_suspended' | 'account_restored';
 export type SystemNoticeType = ModerationNoticeType | AccountNoticeType;
 type SocialType = 'reply' | 'reaction' | 'mention' | 'group_comment';
 /** "[Fic] is complete. The Epilogue is open.": about a fic in your library, names no one, opens the fic. */
-export type StoryNoticeType = 'story_completed' | 'group_invite';
+export type StoryNoticeType = 'story_completed' | 'group_invite' | 'count_missing' | 'count_added';
 
 export type Notification = {
   id: string;
@@ -57,14 +57,15 @@ export async function myNotifications(limit = 50, types?: Notification['type'][]
   );
 }
 
-export const isStoryNotice = (n: Pick<Notification, 'type'>): boolean => n.type === 'story_completed' || n.type === 'group_invite';
+export const isStoryNotice = (n: Pick<Notification, 'type'>): boolean =>
+  n.type === 'story_completed' || n.type === 'group_invite' || n.type === 'count_missing' || n.type === 'count_added';
 
 /**
  * Home's "REPLIES TO YOU": replies and mentions, and "[Fic] is complete" (docs/DECISIONS.md, Finishing a WIP
  * fic). Reactions live on the notifications screen.
  */
 export async function repliesToYou(limit = 3): Promise<Notification[]> {
-  return myNotifications(limit, ['reply', 'mention', 'story_completed', 'group_invite']);
+  return myNotifications(limit, ['reply', 'mention', 'story_completed', 'group_invite', 'count_missing', 'count_added']);
 }
 
 /** Home's notices: moderation decisions about you or your reports, while still unread. */

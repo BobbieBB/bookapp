@@ -24,9 +24,15 @@ function StoryNotice({ n }: { n: Notification }) {
   const { c, card } = useTheme();
   // An invite to read together names who invited you and opens the group (docs/DECISIONS.md, "Read together").
   const invite = n.type === 'group_invite';
+  const title = n.story_title ?? '';
+  // Chapter counts (docs/DECISIONS.md, "Chapter-count notices"): to an admin, a book waiting; to readers, the count is in.
   const what = invite
-    ? t('notifications.group_invite', { name: n.actor_username ?? t('account.deletedReader'), title: n.story_title ?? '' })
-    : t('notifications.story_completed', { title: n.story_title ?? '' });
+    ? t('notifications.group_invite', { name: n.actor_username ?? t('account.deletedReader'), title })
+    : n.type === 'count_missing'
+      ? t('notifications.count_missing', { title })
+      : n.type === 'count_added'
+        ? t('notifications.count_added', { title })
+        : t('notifications.story_completed', { title });
   const unread = n.read_at === null;
   return (
     <Pressable
@@ -36,7 +42,9 @@ function StoryNotice({ n }: { n: Notification }) {
       onPress={() =>
         invite && n.group_id
           ? router.push(`/group/${n.group_id}` as never)
-          : n.story_id
+          : n.type === 'count_missing'
+            ? router.push('/moderation' as never)
+            : n.story_id
             ? router.push(`/story/${n.story_id}` as never)
             : undefined
       }
